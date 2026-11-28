@@ -283,8 +283,8 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)) {
                 OutlinedButton(
-                    onClick = { scope.launch { snackbarHostState.showSnackbar("Tính năng đăng nhập bằng Google đang phát triển. Vui lòng quay lại sau!") } }, 
-                    enabled = true,
+                    onClick = { startSocialLogin(FirebaseProvider.GOOGLE) },
+                    enabled = !isLoading,
                     modifier = Modifier.size(48.dp).semantics { contentDescription = "Đăng nhập bằng Google" },
                     shape = RoundedCornerShape(18.dp),
                     border = BorderStroke(1.dp, Color(0xFFDADCE0)),
@@ -295,8 +295,8 @@ fun LoginScreen(
                 }
                 // nút Facebook
                 OutlinedButton(
-                    onClick = { scope.launch { snackbarHostState.showSnackbar("Tính năng đăng nhập bằng Facebook đang phát triển. Vui lòng quay lại sau!") } }, 
-                    enabled = true,
+                    onClick = { startSocialLogin(FirebaseProvider.FACEBOOK) },
+                    enabled = !isLoading,
                     modifier = Modifier.size(48.dp).semantics { contentDescription = "Đăng nhập bằng Facebook" },
                     shape = RoundedCornerShape(18.dp),
                     border = BorderStroke(1.dp, Color(0xFFDADCE0)),

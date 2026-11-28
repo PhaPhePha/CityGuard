@@ -2,6 +2,8 @@ package com.hoangpha.cityguard.ui.auth
 
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
@@ -23,6 +25,10 @@ import com.facebook.login.LoginManager
 import com.facebook.login.LoginResult
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInClient
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.ApiException
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.FirebaseAuth
@@ -51,6 +57,8 @@ class SocialLoginActivity : ComponentActivity() {
     private var finishingLogin = false
     private var facebookManager: LoginManager? = null
     private var callbackManager: CallbackManager? = null
+    private lateinit var googleFallbackLauncher: ActivityResultLauncher<Intent>
+    private lateinit var googleSignInClient: GoogleSignInClient
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,6 +71,32 @@ class SocialLoginActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
+            }
+        }
+        googleSignInClient = GoogleSignIn.getClient(
+            this,
+            GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                .requestIdToken(getString(R.string.default_web_client_id))
+                .requestEmail()
+                .build()
+        )
+        googleFallbackLauncher = registerForActivityResult(
+            ActivityResultContracts.StartActivityForResult()
+        ) { result ->
+            if (result.resultCode != RESULT_OK) {
+                finishCancelled()
+                return@registerForActivityResult
+            }
+            try {
+                val account = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+                    .getResult(ApiException::class.java)
+                val idToken = account.idToken?.takeIf { it.isNotBlank() }
+                    ?: error("Missing Google ID token")
+                lifecycleScope.launch {
+                    exchangeWithFirebase(GoogleAuthProvider.getCredential(idToken, null))
+                }
+            } catch (e: Exception) {
+                finishWithError(firebaseMessage(e))
             }
         }
         val provider = runCatching {
@@ -97,7 +131,7 @@ class SocialLoginActivity : ComponentActivity() {
         } catch (_: GetCredentialCancellationException) {
             finishCancelled()
         } catch (_: NoCredentialException) {
-            finishWithError("Chưa tìm thấy tài khoản Google. Hãy thêm tài khoản Google trên thiết bị rồi thử lại.")
+            googleFallbackLauncher.launch(googleSignInClient.signInIntent)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
