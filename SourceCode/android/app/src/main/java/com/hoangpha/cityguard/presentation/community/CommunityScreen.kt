@@ -106,7 +106,6 @@ fun CommunityScreen(
             modifier = Modifier.statusBarsPadding().padding(start = 20.dp, top = 16.dp, bottom = 16.dp)
         ) {
             Text("Cộng đồng", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text("(DỮ LIỆU MẪU)", style = MaterialTheme.typography.labelSmall)   // phân biệt dữ liệu mẫu
         }
 
         // Tờ nội dung kem, bo tròn hai góc trên

@@ -76,9 +76,15 @@ class AndroidLocationProvider(
                 ).await()
 // Lấy vị trí gần nhất được lưu trong cache, nếu co
             // await(): Chờ kết quả bất đồng bộ trong coroutine
-            val location = currentLocation
-                ?: locationClient.lastLocation.await()
-                ?: requestFreshLocation(request)
+            val cachedLocation = currentLocation ?: locationClient.lastLocation.await()
+            // A cached location can exist but still be too old for a report.
+            // In that case, explicitly request a fresh GPS fix instead of
+            // returning Stale immediately.
+            val location = if (cachedLocation == null || isStale(cachedLocation)) {
+                requestFreshLocation(request) ?: cachedLocation
+            } else {
+                cachedLocation
+            }
 
             if (location == null) {
                 LocationResult.Unavailable
@@ -155,6 +161,11 @@ class AndroidLocationProvider(
             approximate = approximate,
             fromCache = fromCache
         )
+    }
+
+    private fun isStale(location: Location): Boolean {
+        val ageMillis = (SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos) / 1_000_000L
+        return ageMillis < 0 || ageMillis > 120_000L
     }
 
     private fun hasPermission(permission: String): Boolean {

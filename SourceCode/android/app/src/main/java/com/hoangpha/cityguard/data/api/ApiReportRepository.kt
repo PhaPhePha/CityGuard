@@ -1,9 +1,9 @@
 package com.hoangpha.cityguard.data.api
 
 import android.content.ContentResolver
-import android.database.Cursor
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
-import android.provider.OpenableColumns
 
 import com.hoangpha.cityguard.domain.model.Comment
 import com.hoangpha.cityguard.domain.model.IncidentCategory
@@ -14,6 +14,7 @@ import com.hoangpha.cityguard.domain.repository.ReportRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import java.time.Instant
+import java.io.ByteArrayOutputStream
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -23,6 +24,10 @@ class ApiReportRepository(
     private val api: ReportApi,
     private val contentResolver: ContentResolver? = null
 ) : ReportRepository,MapReportRepository {
+    private companion object {
+        const val MAX_UPLOAD_BYTES = 4 * 1024 * 1024
+        const val MAX_IMAGE_SIDE = 2000
+    }
     private val supportedMapTypes = setOf(
         "TRAFFIC_JAM",
         "FLOOD",
@@ -84,25 +89,55 @@ class ApiReportRepository(
     private suspend fun uploadImage(uriString: String): String {
         val resolver = contentResolver ?: error("Image upload is unavailable")
         val uri = Uri.parse(uriString)
-        val mimeType = resolver.getType(uri)?.takeIf { it.startsWith("image/") }
+        val mimeType = resolver.getType(uri)
+            ?.lowercase()
+            ?.takeIf { it.startsWith("image/") }
             ?: error("Tệp đính kèm không phải hình ảnh")
-        val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: error("Không đọc được ảnh đính kèm")
-        if (bytes.size >= 5 * 1024 * 1024) error("Ảnh phải nhỏ hơn 5 MB")
-        val filename = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-            .useDisplayName() ?: "report-image.jpg"
-        val body = bytes.toRequestBody(mimeType.toMediaType())
-        val part = MultipartBody.Part.createFormData("file", filename, body)
+        val bytes = compressImageForUpload(resolver, uri)
+        // Luôn gửi JPEG vì compressImageForUpload đã chuyển đổi cả PNG/HEIC sang JPEG.
+        val body = bytes.toRequestBody("image/jpeg".toMediaType())
+        val part = MultipartBody.Part.createFormData("file", "report-image.jpg", body)
         val uploaded = api.uploadImage(part)
-        if (!uploaded.isSuccessful) error("Upload ảnh thất bại: HTTP ${uploaded.code()}")
+        if (!uploaded.isSuccessful) {
+            val detail = uploaded.errorBody()?.string()?.take(300).orEmpty()
+            error("Upload ảnh thất bại: HTTP ${uploaded.code()}${if (detail.isNotBlank()) " - $detail" else ""}")
+        }
         val data = uploaded.body()?.data ?: error("Upload ảnh không trả về dữ liệu")
         return data.imageUrl ?: data.url ?: error("Upload ảnh không trả về URL")
     }
 
-    private fun Cursor?.useDisplayName(): String? {
-        this ?: return null
-        return use { cursor ->
-            if (cursor.moveToFirst()) cursor.getString(cursor.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME)) else null
+    /** Nén ở máy trước khi gửi để ảnh camera lớn vẫn nằm dưới giới hạn backend. */
+    private fun compressImageForUpload(resolver: ContentResolver, uri: Uri): ByteArray {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            ?: error("Không đọc được ảnh đính kèm")
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) error("Ảnh đính kèm không hợp lệ")
+
+        var sample = 1
+        while (bounds.outWidth / sample > MAX_IMAGE_SIDE || bounds.outHeight / sample > MAX_IMAGE_SIDE) {
+            sample *= 2
+        }
+        val options = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 }
+        val bitmap = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+            ?: error("Không thể giải mã ảnh đính kèm")
+
+        try {
+            var quality = 85
+            var result: ByteArray
+            do {
+                result = ByteArrayOutputStream().use { output ->
+                    if (!bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)) {
+                        error("Không thể nén ảnh đính kèm")
+                    }
+                    output.toByteArray()
+                }
+                quality -= 10
+            } while (result.size > MAX_UPLOAD_BYTES && quality >= 45)
+
+            if (result.size > MAX_UPLOAD_BYTES) error("Ảnh quá lớn, vui lòng chọn ảnh khác")
+            return result
+        } finally {
+            bitmap.recycle()
         }
     }
 

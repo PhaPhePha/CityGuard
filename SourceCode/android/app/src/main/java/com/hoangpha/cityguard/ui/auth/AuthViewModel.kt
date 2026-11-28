@@ -57,13 +57,17 @@ class AuthViewModel @JvmOverloads constructor(
     }
 
     //trim tài khoản nhưng giữ nguyên password; chặn gửi trùng khi request đang chạy.
-    override fun login(username: String, password: String) {
+    override fun login(email: String, password: String) {
         if (_authState.value is AuthState.Loading) return
-        if (username.isBlank() || password.isBlank()) {
+        if (email.isBlank() || password.isBlank()) {
             _authState.value = AuthState.Error("Vui lòng nhập đầy đủ thông tin")
             return
         }
-        authenticate { requireApiData(authApi.login(LoginRequest(username.trim(), password))) }
+        if (!Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
+            _authState.value = AuthState.Error("Email không hợp lệ")
+            return
+        }
+        authenticate { requireApiData(authApi.login(LoginRequest(email.trim(), password))) }
     }
 
     override fun beginSocialLogin(provider: FirebaseProvider): Boolean {
@@ -101,22 +105,26 @@ class AuthViewModel @JvmOverloads constructor(
         _authState.value = if (message == null) AuthState.Idle else AuthState.Error(message)
     }
 
-    // TV2: ràng buộc username/email/password khớp RegisterRequest backend; vẫn nhận message validation phía server.
+    // Tên người dùng là tên hiển thị, nên chấp nhận Unicode/tên tiếng Việt có dấu.
     override fun register(username: String, email: String, password: String, confirmPass: String) {
         if (_authState.value is AuthState.Loading) return
         val name = username.trim()
         val mail = email.trim()
         val error = when {
             name.isBlank() || mail.isBlank() || password.isBlank() -> "Vui lòng nhập đầy đủ thông tin"
-            !Regex("^[A-Za-z0-9_]{3,50}$").matches(name) -> "Tên đăng nhập từ 3–50 ký tự, chỉ dùng chữ, số và dấu gạch dưới"
+            name.length > 100 -> "Tên hiển thị không được vượt quá 100 ký tự"
             password.length !in 6..100 -> "Mật khẩu phải có từ 6 đến 100 ký tự"
             password != confirmPass -> "Mật khẩu xác nhận không khớp"
             mail.length > 254 || !Patterns.EMAIL_ADDRESS.matcher(mail).matches() -> "Email không hợp lệ"
             else -> null
         }
         if (error != null) { _authState.value = AuthState.Error(error); return }
-        // Form hiện có chưa nhập tên hiển thị riêng: dùng username làm giá trị ban đầu.
-        authenticate(registration = true) { requireApiData(authApi.register(RegisterRequest(name, mail, password, name))) }
+        // Backend vẫn giữ username nội bộ; người dùng chỉ cần nhớ email để đăng nhập.
+        val internalUsername = mail.substringBefore('@')
+            .replace(Regex("[^A-Za-z0-9_]"), "_")
+            .let { if (it.length < 3) "user_$it" else it }
+            .take(40)
+        authenticate(registration = true) { requireApiData(authApi.register(RegisterRequest(internalUsername, mail, password, name))) }
     }
 
     private fun authenticate(registration: Boolean = false, request: suspend () -> AuthResponse) {
@@ -128,7 +136,7 @@ class AuthViewModel @JvmOverloads constructor(
                 val body = request()
                 require(body.userInfo.id > 0 && body.tokenType.equals("Bearer", ignoreCase = true))
                 if (registration) {
-                    _authState.value = AuthState.Registered(body.userInfo.username)
+                    _authState.value = AuthState.Registered(body.userInfo.email)
                 } else {
                     sessionManager.saveSession(body.accessToken, body.userInfo.id.toString(), body.refreshToken, body.expiresIn)
                     _authState.value = AuthState.Success

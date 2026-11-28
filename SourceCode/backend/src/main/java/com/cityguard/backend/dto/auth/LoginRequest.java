@@ -8,7 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * DTO yêu cầu đăng nhập (hỗ trợ nhập username hoặc email).
+ * DTO yêu cầu đăng nhập; tài khoản người dùng nhập email, Admin Web vẫn có thể dùng username.
  */
 @Data
 @Builder
@@ -16,7 +16,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class LoginRequest {
 
-    @NotBlank(message = "Tài khoản (username hoặc email) không được để trống")
+    @NotBlank(message = "Tài khoản không được để trống")
     @JsonAlias({"username", "email", "login"})
     private String account;
 

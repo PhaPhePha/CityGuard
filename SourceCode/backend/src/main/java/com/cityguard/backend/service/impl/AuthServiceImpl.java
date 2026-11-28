@@ -84,18 +84,9 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public AuthResponse login(LoginRequest request) {
-        String account = request.getAccount().trim();
-
-        User user;
-        if (account.contains("@")) {
-            user = userRepository.findByEmailIgnoreCase(account)
-                    .orElseGet(() -> userRepository.findByUsernameIgnoreCase(account)
-                            .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "Tài khoản hoặc mật khẩu không chính xác")));
-        } else {
-            user = userRepository.findByUsernameIgnoreCase(account)
-                    .orElseGet(() -> userRepository.findByEmailIgnoreCase(account)
-                            .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "Tài khoản hoặc mật khẩu không chính xác")));
-        }
+        String email = request.getAccount().trim().toLowerCase(Locale.ROOT);
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "Email hoặc mật khẩu không chính xác"));
 
         if (!"ACTIVE".equalsIgnoreCase(user.getStatus())) {
             throw new AppException(ErrorCode.FORBIDDEN, "Tài khoản của bạn đã bị khóa hoặc ngừng hoạt động");

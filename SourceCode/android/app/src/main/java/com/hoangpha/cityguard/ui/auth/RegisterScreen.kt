@@ -152,15 +152,15 @@ fun RegisterScreen(
                     .background(CityGuardWhite.copy(alpha = 0.78f), RoundedCornerShape(16.dp))
                     .padding(16.dp)
             ) {
-                // Tên đăng nhập
+                // Tên hiển thị: cho phép tiếng Việt có dấu
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
                     Icon(Icons.Filled.Person, contentDescription = null, modifier = Modifier.size(16.dp), tint = CityGuardBlack)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Tên đăng nhập", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = CityGuardBlack)
+                    Text("Tên hiển thị", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = CityGuardBlack)
                 }
                 OutlinedTextField(
                     value = username, readOnly = isLoading, onValueChange = { username = it },
-                    placeholder = { Text("Nhập tên đăng nhập", color = Color.Gray, fontSize = 14.sp) },
+                    placeholder = { Text("Nhập tên hiển thị", color = Color.Gray, fontSize = 14.sp) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("register_username"), shape = RoundedCornerShape(18.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = CityGuardWhite, unfocusedContainerColor = CityGuardWhite,

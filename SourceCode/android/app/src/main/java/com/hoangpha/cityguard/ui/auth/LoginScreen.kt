@@ -204,13 +204,13 @@ fun LoginScreen(
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
                     Icon(Icons.Filled.Person, contentDescription = null, modifier = Modifier.size(16.dp), tint = CityGuardBlack)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Tên đăng nhập hoặc email", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = CityGuardBlack)
+                    Text("Email", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = CityGuardBlack)
                 }
                 OutlinedTextField(
                     value = username,
                     readOnly = isLoading,
                     onValueChange = { username = it },
-                    placeholder = { Text("Nhập tên đăng nhập hoặc email", color = Color.Gray, fontSize = 14.sp) },
+                    placeholder = { Text("Nhập email", color = Color.Gray, fontSize = 14.sp) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("login_account"),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                     shape = RoundedCornerShape(18.dp),

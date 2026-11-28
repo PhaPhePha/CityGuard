@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +45,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -122,6 +125,7 @@ fun ReportDetailScreen(
     val report = state.report
     var showDeleteConfirm by androidx.compose.runtime.remember { mutableStateOf(false) }
     var commentToDelete by androidx.compose.runtime.remember { mutableStateOf<Comment?>(null) }
+    var showFullImage by remember { mutableStateOf(false) }
 
     when {
         state.isLoading -> {
@@ -168,7 +172,9 @@ fun ReportDetailScreen(
                             AsyncImage(
                                 model = uri,
                                 contentDescription = "Ảnh sự cố",
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clickable { showFullImage = true },
                                 contentScale = ContentScale.Crop
                             )
                         } else {
@@ -342,6 +348,41 @@ fun ReportDetailScreen(
             dismissButton = { TextButton(onClick = { commentToDelete = null }) { Text("Hủy") } }
         )
     }
+
+    if (showFullImage && report?.imageUri != null) {
+        Dialog(
+            onDismissRequest = { showFullImage = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+                    .clickable { showFullImage = false }
+            ) {
+                AsyncImage(
+                    model = report.imageUri,
+                    contentDescription = "Ảnh sự cố toàn màn hình",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit
+                )
+                IconButton(
+                    onClick = { showFullImage = false },
+                    modifier = Modifier
+                        .statusBarsPadding()
+                        .padding(12.dp)
+                        .align(Alignment.TopStart)
+                        .background(Color.Black.copy(alpha = 0.55f), CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Đóng ảnh",
+                        tint = Color.White
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -441,6 +482,7 @@ private fun CommentCard(comment: Comment, onDelete: () -> Unit) {
             }
         }
     }
+
 }
 
 @Composable
