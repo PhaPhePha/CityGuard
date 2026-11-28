@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -34,16 +35,36 @@ class CommunityViewModel @JvmOverloads constructor(
         loadJob?.cancel()                                   // hủy lượt tải cũ, tránh hai luồng chạy song song
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         loadJob = viewModelScope.launch {
-            repository.reports
-                .catch {
-                    _uiState.update {
-                        it.copy(isLoading = false, errorMessage = "Không tải được danh sách. Vui lòng thử lại.")
-                    }
-                }
-                .collect { list ->
-                    // Tạo report mới hay vote ở màn Chi tiết thì danh sách tự cập nhật
-                    _uiState.update { it.copy(isLoading = false, reports = list, errorMessage = null) }
-                }
+            refreshFromServer(showLoading = true)
+        }
+    }
+
+    /** Refresh nhẹ khi màn Cộng đồng đang mở, không làm mất danh sách hiện tại. */
+    fun refreshSilently() {
+        if (loadJob?.isActive == true) return
+        loadJob = viewModelScope.launch { refreshFromServer(showLoading = false) }
+    }
+
+    /** Forces an immediate refresh when returning to the community tab. */
+    fun refreshNow() {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch { refreshFromServer(showLoading = false) }
+    }
+
+    private suspend fun refreshFromServer(showLoading: Boolean) {
+        if (showLoading) _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+        try {
+            val list = repository.reports.first()
+            _uiState.update { it.copy(isLoading = false, reports = list, errorMessage = null) }
+        } catch (_: Throwable) {
+            _uiState.update { current ->
+                current.copy(
+                    isLoading = false,
+                    errorMessage = if (current.reports.isEmpty())
+                        "Không tải được danh sách. Vui lòng thử lại."
+                    else current.errorMessage
+                )
+            }
         }
     }
 }

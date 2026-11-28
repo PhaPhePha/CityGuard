@@ -108,6 +108,10 @@ class ApiReportRepository(
 
     override suspend fun vote(reportId: String, type: VoteType) { requireReport(api.vote(reportId, VoteDto(type.name))) }
     override suspend fun addComment(reportId: String, content: String) { requireReport(api.comment(reportId, CommentRequestDto(content))) }
+    override suspend fun deleteComment(commentId: String) {
+        val response = api.deleteComment(commentId)
+        if (!response.isSuccessful) error("Không thể xóa bình luận: HTTP ${response.code()}")
+    }
     // TV2 tích hợp: giữ interface chung của TV4, nhưng đọc đúng endpoint phân trang và gom các trang cho caller cũ.
     override suspend fun myReports(): List<Report> {
         val result = mutableListOf<Report>()
@@ -131,7 +135,7 @@ class ApiReportRepository(
         id = dto.id, category = dto.type.toCategory(), description = dto.description, address = dto.addressSnapshot,
         createdAtLabel = dto.createdAt.toRelativeLabel(), trustLabel = dto.trustLabel.toTrustLabel(), confirmCount = dto.confirmCount,
         noLongerCount = dto.noLongerCount, myVote = dto.userVote?.let { runCatching { VoteType.valueOf(it) }.getOrNull() },
-        imageUri = dto.imageUrl, comments = dto.comments.map { Comment(it.id, it.authorName, it.content, it.createdAt.toRelativeLabel()) },
+        imageUri = dto.imageUrl, comments = dto.comments.map { Comment(it.id, it.authorName, it.content, it.createdAt.toRelativeLabel(), it.isOwner) },
         createdAtMillis = runCatching { Instant.parse(dto.createdAt).toEpochMilli() }.getOrDefault(0L), latitude = dto.latitude,
         longitude = dto.longitude, creatorId = dto.creatorId, status = dto.status
     )

@@ -117,4 +117,19 @@ class ReportDetailViewModel @JvmOverloads constructor(
             }
         }
     }
+
+    fun deleteComment(commentId: String) {
+        viewModelScope.launch {
+            try {
+                repository.deleteComment(commentId)
+                repository.observeReport(reportId).first()?.let { updated ->
+                    _uiState.update { it.copy(report = updated, errorMessage = null) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.update { it.copy(errorMessage = "Xóa bình luận thất bại. Vui lòng thử lại.") }
+            }
+        }
+    }
 }

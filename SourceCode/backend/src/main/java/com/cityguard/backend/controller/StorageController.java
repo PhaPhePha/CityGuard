@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -34,8 +35,10 @@ import java.util.UUID;
 public class StorageController {
 
     private static final long MAX_FILE_SIZE_BYTES = 5L * 1024 * 1024;
-    private static final Path UPLOAD_DIR = Paths.get("uploads").toAbsolutePath().normalize();
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of(".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif");
+
+    @Value("${UPLOAD_DIR:uploads}")
+    private String uploadDirectory;
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Tải ảnh lên máy chủ", description = "Nhận MultipartFile ảnh (< 5MB), lưu cục bộ và trả về URL truy cập")
@@ -59,9 +62,10 @@ public class StorageController {
         String fileName = UUID.randomUUID() + extension;
 
         try {
-            Files.createDirectories(UPLOAD_DIR);
-            Path targetPath = UPLOAD_DIR.resolve(fileName).normalize();
-            if (!targetPath.startsWith(UPLOAD_DIR)) {
+            Path uploadPath = Paths.get(uploadDirectory).toAbsolutePath().normalize();
+            Files.createDirectories(uploadPath);
+            Path targetPath = uploadPath.resolve(fileName).normalize();
+            if (!targetPath.startsWith(uploadPath)) {
                 throw new AppException(ErrorCode.INVALID_INPUT, "Tên tệp không hợp lệ");
             }
             Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);

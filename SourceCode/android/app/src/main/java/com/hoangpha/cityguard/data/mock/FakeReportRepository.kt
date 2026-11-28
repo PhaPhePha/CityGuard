@@ -90,6 +90,10 @@ object FakeReportRepository : ReportRepository {
         }
     }
 
+    override suspend fun deleteComment(commentId: String) {
+        state.update { reports -> reports.map { report -> report.copy(comments = report.comments.filterNot { it.id == commentId }) } }
+    }
+
     private fun sampleReports(): List<Report> {
         val now = System.currentTimeMillis()
         val minute = 60_000L

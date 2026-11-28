@@ -10,7 +10,8 @@ data class Comment(
     val id: String,
     val authorName: String,
     val content: String,
-    val createdAtLabel: String   // tạm là chuỗi như "1 phút trước"; API thật sẽ trả mốc thời gian
+    val createdAtLabel: String,  // tạm là chuỗi như "1 phút trước"; API thật sẽ trả mốc thời gian
+    val isOwner: Boolean = false
 )
 
 data class Report(

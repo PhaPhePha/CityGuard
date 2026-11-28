@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.MoreVert
 
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -41,6 +42,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -94,6 +97,7 @@ fun ReportDetailRoute(
         onVote = viewModel::vote,
         onCommentChanged = viewModel::onCommentChanged,
         onSendComment = viewModel::sendComment,
+        onDeleteComment = viewModel::deleteComment,
         // TV2 tích hợp TV4: nối nút retry của trạng thái lỗi, giữ màn detail hiện có.
         onRetry = viewModel::load,
         isOwner = isOwner,
@@ -112,10 +116,12 @@ fun ReportDetailScreen(
     modifier: Modifier = Modifier,
     onRetry: () -> Unit = {}, // TV2: default giữ tương thích các preview/caller cũ của TV4.
     isOwner: Boolean = false,
-    onDelete: () -> Unit = {}
+    onDelete: () -> Unit = {},
+    onDeleteComment: (String) -> Unit = {}
 ) {
     val report = state.report
     var showDeleteConfirm by androidx.compose.runtime.remember { mutableStateOf(false) }
+    var commentToDelete by androidx.compose.runtime.remember { mutableStateOf<Comment?>(null) }
 
     when {
         state.isLoading -> {
@@ -278,7 +284,7 @@ fun ReportDetailScreen(
                     }
                 } else {
                     items(report.comments, key = { it.id }) { comment ->
-                        CommentCard(comment)
+                        CommentCard(comment, onDelete = { commentToDelete = comment })
                     }
                 }
 
@@ -320,6 +326,20 @@ fun ReportDetailScreen(
                 TextButton(onClick = { showDeleteConfirm = false; onDelete() }) { Text("Xóa", color = CityGuardRed) }
             },
             dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("Hủy") } }
+        )
+    }
+    commentToDelete?.let { comment ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { commentToDelete = null },
+            title = { Text("Xóa bình luận?") },
+            text = { Text("Bình luận sẽ bị xóa khỏi báo cáo.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    commentToDelete = null
+                    onDeleteComment(comment.id)
+                }) { Text("Xóa", color = CityGuardRed) }
+            },
+            dismissButton = { TextButton(onClick = { commentToDelete = null }) { Text("Hủy") } }
         )
     }
 }
@@ -374,7 +394,8 @@ private fun VoteButton(
 }
 
 @Composable
-private fun CommentCard(comment: Comment) {
+private fun CommentCard(comment: Comment, onDelete: () -> Unit) {
+    var menuExpanded by remember { mutableStateOf(false) }
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
         shape = RoundedCornerShape(12.dp),
@@ -386,12 +407,36 @@ private fun CommentCard(comment: Comment) {
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Avatar(comment.authorName)
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(comment.authorName, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Spacer(Modifier.width(6.dp))
-                    Text(comment.createdAtLabel, fontSize = 10.sp, color = Color.Gray)
+            Column(Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(comment.authorName, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(comment.createdAtLabel, fontSize = 10.sp, color = Color.Gray)
+                    }
+                    if (comment.isOwner) {
+                        Box {
+                            IconButton(onClick = { menuExpanded = true }) {
+                                Icon(Icons.Default.MoreVert, contentDescription = "Tùy chọn bình luận")
+                            }
+                            DropdownMenu(
+                                expanded = menuExpanded,
+                                onDismissRequest = { menuExpanded = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Xóa bình luận") },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onDelete()
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
+                Spacer(Modifier.height(4.dp))
                 Text(comment.content, fontSize = 12.sp)
             }
         }
