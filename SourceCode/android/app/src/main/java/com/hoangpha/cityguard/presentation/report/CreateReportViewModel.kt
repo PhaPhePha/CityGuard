@@ -3,6 +3,7 @@ package com.hoangpha.cityguard.presentation.report
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hoangpha.cityguard.data.RepositoryProvider
+import com.hoangpha.cityguard.data.api.userMessage
 import com.hoangpha.cityguard.domain.model.IncidentCategory
 import com.hoangpha.cityguard.domain.repository.NewReport
 import com.hoangpha.cityguard.domain.repository.ReportRepository
@@ -119,7 +120,7 @@ class CreateReportViewModel(
                 throw e                                       // không nuốt tín hiệu hủy của coroutine
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(isSubmitting = false, errorMessage = "Gửi thất bại. Vui lòng thử lại.")
+                    it.copy(isSubmitting = false, errorMessage = e.userMessage())
                 }
             }
         }

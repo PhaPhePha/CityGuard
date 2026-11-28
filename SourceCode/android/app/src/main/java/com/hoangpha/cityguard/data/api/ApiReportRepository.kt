@@ -24,6 +24,7 @@ class ApiReportRepository(
     private val api: ReportApi,
     private val contentResolver: ContentResolver? = null
 ) : ReportRepository,MapReportRepository {
+    private data class PreparedImage(val bytes: ByteArray, val mimeType: String, val filename: String)
     private companion object {
         const val MAX_UPLOAD_BYTES = 4 * 1024 * 1024
         const val MAX_IMAGE_SIDE = 2000
@@ -93,10 +94,9 @@ class ApiReportRepository(
             ?.lowercase()
             ?.takeIf { it.startsWith("image/") }
             ?: error("Tệp đính kèm không phải hình ảnh")
-        val bytes = compressImageForUpload(resolver, uri)
-        // Luôn gửi JPEG vì compressImageForUpload đã chuyển đổi cả PNG/HEIC sang JPEG.
-        val body = bytes.toRequestBody("image/jpeg".toMediaType())
-        val part = MultipartBody.Part.createFormData("file", "report-image.jpg", body)
+        val prepared = prepareImageForUpload(resolver, uri, mimeType)
+        val body = prepared.bytes.toRequestBody(prepared.mimeType.toMediaType())
+        val part = MultipartBody.Part.createFormData("file", prepared.filename, body)
         val uploaded = api.uploadImage(part)
         if (!uploaded.isSuccessful) {
             val detail = uploaded.errorBody()?.string()?.take(300).orEmpty()
@@ -107,10 +107,18 @@ class ApiReportRepository(
     }
 
     /** Nén ở máy trước khi gửi để ảnh camera lớn vẫn nằm dưới giới hạn backend. */
-    private fun compressImageForUpload(resolver: ContentResolver, uri: Uri): ByteArray {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    private fun prepareImageForUpload(resolver: ContentResolver, uri: Uri, mimeType: String): PreparedImage {
+        val originalBytes = resolver.openInputStream(uri)?.use { it.readBytes() }
             ?: error("Không đọc được ảnh đính kèm")
+        if (originalBytes.size <= MAX_UPLOAD_BYTES) {
+            return PreparedImage(originalBytes, mimeType, "report-image.jpg")
+        }
+        return PreparedImage(compressImageForUpload(originalBytes), "image/jpeg", "report-image.jpg")
+    }
+
+    private fun compressImageForUpload(bytes: ByteArray): ByteArray {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) error("Ảnh đính kèm không hợp lệ")
 
         var sample = 1
@@ -118,7 +126,7 @@ class ApiReportRepository(
             sample *= 2
         }
         val options = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 }
-        val bitmap = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
             ?: error("Không thể giải mã ảnh đính kèm")
 
         try {
@@ -159,8 +167,7 @@ class ApiReportRepository(
     }
 
     private fun requireReport(response: retrofit2.Response<ApiResponse<ReportDto>>): ReportDto {
-        if (!response.isSuccessful) error("API error ${response.code()}")
-        return response.body()?.data ?: error("API returned empty data")
+        return requireApiData(response)
     }
     private fun requireReports(response: retrofit2.Response<ApiResponse<List<ReportDto>>>): List<ReportDto> {
         if (!response.isSuccessful) error("API error ${response.code()}")
