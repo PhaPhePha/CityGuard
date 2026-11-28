@@ -15,6 +15,11 @@ spring:
         format_sql: true
   config:
     import: optional:file:.env[.properties]
+  servlet:
+    multipart:
+      # Đồng bộ với giới hạn 5 MB của StorageController.
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 server:
   port: ${PORT:8080}
