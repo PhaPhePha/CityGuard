@@ -24,6 +24,7 @@ import com.hoangpha.cityguard.presentation.map.MapRoute
 import com.hoangpha.cityguard.ui.auth.AuthController
 import com.hoangpha.cityguard.ui.profile.ProfileScreen
 import com.hoangpha.cityguard.ui.profile.MyReportsScreen
+import com.hoangpha.cityguard.ui.profile.MyConfirmationsScreen
 import com.hoangpha.cityguard.ui.theme.CityGuardBlack
 import com.hoangpha.cityguard.ui.theme.CityGuardWhite
 import com.hoangpha.cityguard.presentation.report.CreateReportRoute
@@ -46,11 +47,11 @@ fun MainScreen(authViewModel: AuthController, onLogout: () -> Unit) {
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
-    val showBottomBar = currentRoute in items.map { it.route } || currentRoute == "my_reports"
-    // chừa cả vùng điều hướng hệ thống cho hai màn này, tránh thẻ/nút nằm dưới thanh tab.
+    val showBottomBar = currentRoute in items.map { it.route } || currentRoute == "my_reports" || currentRoute == "my_confirmations"
+    // chừa cả vùng điều hướng hệ thống cho các màn này, tránh thẻ/nút nằm dưới thanh tab.
     val bottomPadding = when {
         !showBottomBar -> 0.dp
-        currentRoute == "profile" || currentRoute == "my_reports" -> 80.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        currentRoute == "profile" || currentRoute == "my_reports" || currentRoute == "my_confirmations" -> 80.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         else -> 80.dp
     }
     Box(modifier = Modifier.fillMaxSize()) {
@@ -92,6 +93,7 @@ fun MainScreen(authViewModel: AuthController, onLogout: () -> Unit) {
             }
             composable("profile") { ProfileScreen(navController, authViewModel, onLogout) }
             composable("my_reports") { MyReportsScreen(navController) }
+            composable("my_confirmations") { MyConfirmationsScreen(navController) }
         }
 
         // Thanh điều hướng dưới cùng
@@ -104,10 +106,10 @@ fun MainScreen(authViewModel: AuthController, onLogout: () -> Unit) {
                 NavigationBarItem(
                     icon = { Icon(item.icon, contentDescription = item.title) },
                     label = { Text(item.title) },
-                    selected = currentRoute == item.route || (currentRoute == "my_reports" && item.route == "profile"),
+                    selected = currentRoute == item.route || ((currentRoute == "my_reports" || currentRoute == "my_confirmations") && item.route == "profile"),
                     onClick = {
-                        // đang ở My Reports mà bấm Hồ sơ thì trở về hồ sơ, không restore lại chính màn con.
-                        if (currentRoute == "my_reports" && item.route == "profile") {
+                        // đang ở My Reports hoặc My Confirmations mà bấm Hồ sơ thì trở về hồ sơ, không restore lại chính màn con.
+                        if ((currentRoute == "my_reports" || currentRoute == "my_confirmations") && item.route == "profile") {
                             navController.popBackStack("profile", inclusive = false)
                         } else {
                             navController.navigate(item.route) {

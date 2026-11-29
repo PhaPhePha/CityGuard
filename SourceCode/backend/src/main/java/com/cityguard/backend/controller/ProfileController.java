@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 /**
  * Controller quản lý hồ sơ cá nhân và báo cáo của tôi (theo DacTaKyThuat Trang 8 Mục 6.0 & SRS Trang 9 FR-PROF-01).
  */
@@ -50,5 +52,18 @@ public class ProfileController {
     public ResponseEntity<ApiResponse<UserProfileSummaryResponse>> getProfileSummary() {
         UserProfileSummaryResponse response = profileService.getProfileSummary();
         return ResponseEntity.ok(ApiResponse.success("Lấy thông tin hồ sơ thành công", response));
+    }
+
+    @GetMapping("/votes")
+    @Operation(
+            summary = "Danh sách báo cáo đã xác nhận/vote của tôi",
+            description = "Lấy danh sách các báo cáo mà tài khoản hiện tại đã vote, hỗ trợ lọc theo voteType (CONFIRMED hoặc NO_LONGER)"
+    )
+    public ResponseEntity<ApiResponse<List<ReportResponse>>> getMyVotes(
+            @Parameter(description = "Lọc theo loại vote (CONFIRMED hoặc NO_LONGER)")
+            @RequestParam(required = false) String voteType
+    ) {
+        List<ReportResponse> response = profileService.getMyVotes(voteType);
+        return ResponseEntity.ok(ApiResponse.success("Lấy danh sách xác nhận thành công", response));
     }
 }

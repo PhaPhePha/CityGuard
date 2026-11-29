@@ -21,4 +21,7 @@ interface ProfileApi {
         @Query("size") size: Int = 20,
         @Query("status") status: String? = null
     ): Response<ApiResponse<PageDto<ReportDto>>>
+
+    @GET("api/v1/me/votes")
+    suspend fun votes(@Query("voteType") voteType: String? = null): Response<ApiResponse<List<ReportDto>>>
 }

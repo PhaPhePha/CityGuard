@@ -143,9 +143,7 @@ internal fun ProfileContent(
                 navController.navigate("my_reports") { launchSingleTop = true }
             }
             ProfileMenuItem("Xác nhận của tôi", "Các báo cáo tôi đã xác nhận", Icons.Default.CheckCircleOutline) {
-                menuInfo = "Xác nhận của tôi" to (profile?.let {
-                    "Bạn đã gửi ${it.confirmedReports} lượt xác nhận. Phiên bản hiện tại chưa hỗ trợ xem danh sách báo cáo đã xác nhận."
-                } ?: "Chưa tải được số lượt xác nhận. Hãy kiểm tra kết nối rồi thử lại.")
+                navController.navigate("my_confirmations") { launchSingleTop = true }
             }
             ProfileMenuItem("Cài đặt", "Thông báo, quyền riêng tư", Icons.Default.Settings) {
                 context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()))
