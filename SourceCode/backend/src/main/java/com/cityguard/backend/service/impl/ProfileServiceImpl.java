@@ -74,7 +74,7 @@ public class ProfileServiceImpl implements ProfileService {
                 .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "Vui lòng đăng nhập để xem thông tin cá nhân"));
 
         long reportCount = reportRepository.countByUserId(currentUser.getId());
-        long confirmedReports = reportVoteRepository.countByUserIdAndVoteType(currentUser.getId(), "CONFIRMED");
+        long confirmedReports = reportVoteRepository.countByUserId(currentUser.getId());
 
         return UserProfileSummaryResponse.builder()
                 .id(currentUser.getId())

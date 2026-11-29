@@ -164,7 +164,7 @@ fun CommunityScreen(
 
 @Composable
 private fun CommunityTabs(selected: Int, onSelect: (Int) -> Unit) {
-    val titles = listOf("Gần đây", "Tất cả")
+    val titles = listOf("Tất cả", "Gần đây")
     Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         titles.forEachIndexed { index, title ->
             Column(

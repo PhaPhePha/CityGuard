@@ -11,6 +11,7 @@ import java.util.Optional;
 public interface ReportVoteRepository extends JpaRepository<ReportVote, Long> {
     Optional<ReportVote> findByReportIdAndUserId(Long reportId, Long userId);
     long countByReportIdAndVoteType(Long reportId, String voteType);
+    long countByUserId(Long userId);
     long countByUserIdAndVoteType(Long userId, String voteType);
     List<ReportVote> findByUserIdAndReportIdIn(Long userId, List<Long> reportIds);
     List<ReportVote> findByUserId(Long userId);
