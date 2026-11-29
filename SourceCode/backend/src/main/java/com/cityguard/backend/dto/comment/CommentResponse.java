@@ -20,4 +20,5 @@ public class CommentResponse {
     private String content;
     private String createdAt;
     private boolean isOwner;
+    private String authorAvatarUrl;
 }

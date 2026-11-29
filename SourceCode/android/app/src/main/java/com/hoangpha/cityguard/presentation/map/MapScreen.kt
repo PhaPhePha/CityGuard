@@ -46,6 +46,7 @@ fun MapScreen(
     onViewportReady: (MapBounds) -> Unit = {},
     filters: MapFilters = MapFilters(),
     onFiltersApplied: (MapFilters) -> Unit = {},
+    avatarUrl: String? = null,
     mapContent: (@Composable (
         List<ReportSummary>,
         String?,
@@ -113,6 +114,7 @@ fun MapScreen(
             MapHeader(
                 searchQuery = searchQuery,
                 onSearchChange = { searchQuery = it },
+                avatarUrl = avatarUrl,
                 onProfileClick = {
                     if (onOpenProfile != null) onOpenProfile()
                     else scope.launch { snackbarHostState.showSnackbar("Hồ sơ: sẽ tích hợp Navigation của nhóm") }

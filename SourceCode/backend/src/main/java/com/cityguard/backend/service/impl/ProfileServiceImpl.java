@@ -23,7 +23,10 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import com.cityguard.backend.repository.UserRepository;
+import com.cityguard.backend.service.AvatarStorageService;
+import org.springframework.web.multipart.MultipartFile;
+import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
@@ -38,6 +41,8 @@ public class ProfileServiceImpl implements ProfileService {
 
     private final ReportRepository reportRepository;
     private final ReportVoteRepository reportVoteRepository;
+    private final UserRepository userRepository;
+    private final AvatarStorageService avatarStorageService;
 
     @Override
     public PageResponse<ReportResponse> getMyReports(ReportStatus status, int page, int size) {
@@ -70,22 +75,59 @@ public class ProfileServiceImpl implements ProfileService {
 
     @Override
     public UserProfileSummaryResponse getProfileSummary() {
-        User currentUser = SecurityUtils.getCurrentUser()
-                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "Vui lòng đăng nhập để xem thông tin cá nhân"));
 
-        long reportCount = reportRepository.countByUserId(currentUser.getId());
-        long confirmedReports = reportVoteRepository.countByUserId(currentUser.getId());
+        User currentUser = SecurityUtils.getCurrentUser()
+                .orElseThrow(() -> new AppException(
+                        ErrorCode.UNAUTHORIZED,
+                        "Vui lòng đăng nhập để xem thông tin cá nhân"
+                ));
+
+        return buildProfileSummary(currentUser);
+    }
+
+    private UserProfileSummaryResponse buildProfileSummary(User user) {
+
+        long reportCount =
+                reportRepository.countByUserId(user.getId());
+
+        long confirmedReports =
+                reportVoteRepository.countByUserId(user.getId());
 
         return UserProfileSummaryResponse.builder()
-                .id(currentUser.getId())
-                .username(currentUser.getUsername())
-                .email(currentUser.getEmail())
-                .displayName(currentUser.getDisplayName())
-                .avatarUrl(currentUser.getAvatarUrl())
-                .role(currentUser.getRole())
+                .id(user.getId())
+                .username(user.getUsername())
+                .email(user.getEmail())
+                .displayName(user.getDisplayName())
+                .avatarUrl(user.getAvatarUrl())
+                .role(user.getRole())
                 .reportCount(reportCount)
                 .confirmedReports(confirmedReports)
                 .build();
+    }
+    @Override
+    @Transactional
+    public UserProfileSummaryResponse updateAvatar(MultipartFile file) {
+
+        Long userId = SecurityUtils.getCurrentUserId()
+                .orElseThrow(() -> new AppException(
+                        ErrorCode.UNAUTHORIZED,
+                        "Vui lòng đăng nhập"
+                ));
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException(
+                        ErrorCode.UNAUTHORIZED,
+                        "Không tìm thấy tài khoản"
+                ));
+
+        String avatarUrl = avatarStorageService.store(file);
+
+        user.setAvatarUrl(avatarUrl);
+        user.setUpdatedAt(OffsetDateTime.now());
+
+        User updatedUser = userRepository.save(user);
+
+        return buildProfileSummary(updatedUser);
     }
 
     @Override
@@ -117,7 +159,6 @@ public class ProfileServiceImpl implements ProfileService {
                 .map(r -> mapToReportResponse(r, votesMap.get(r.getId())))
                 .toList();
     }
-
     private ReportResponse mapToReportResponse(Report report, String userVote) {
         ReportType type = null;
         if (report.getCategory() != null && report.getCategory().getCode() != null) {

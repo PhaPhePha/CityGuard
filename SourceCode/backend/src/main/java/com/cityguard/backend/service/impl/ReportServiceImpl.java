@@ -450,6 +450,7 @@ public class ReportServiceImpl implements ReportService {
         String creatorId = report.getUser() != null
                 ? String.valueOf(report.getUser().getId())
                 : null;
+        User creator = includeComments ? report.getUser() : null;
 
         List<CommentResponse> comments = List.of();
         if (includeComments) {
@@ -477,6 +478,10 @@ public class ReportServiceImpl implements ReportService {
                 .createdAt(createdAtStr)
                 .expiresAt(expiresAtStr)
                 .creatorId(creatorId)
+                .creatorName(creator != null
+                ? creator.getDisplayName() : null)
+                .creatorAvatarUrl(creator != null
+                ? creator.getAvatarUrl() : null)
                 .comments(comments)
                 .build();
     }
@@ -506,6 +511,8 @@ public class ReportServiceImpl implements ReportService {
                 .id(String.valueOf(comment.getId()))
                 .authorId(comment.getUser() != null ? String.valueOf(comment.getUser().getId()) : null)
                 .authorName(comment.getUser() != null ? comment.getUser().getDisplayName() : null)
+                .authorAvatarUrl(comment.getUser() != null
+                ? comment.getUser().getAvatarUrl() : null)
                 .body(comment.getBody())
                 .content(comment.getBody())
                 .createdAt(createdAtStr)

@@ -4,6 +4,7 @@ import com.cityguard.backend.dto.common.PageResponse;
 import com.cityguard.backend.dto.report.ReportResponse;
 import com.cityguard.backend.dto.user.UserProfileSummaryResponse;
 import com.cityguard.backend.enums.ReportStatus;
+import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 
 /**
@@ -13,5 +14,6 @@ public interface ProfileService {
     PageResponse<ReportResponse> getMyReports(ReportStatus status, int page, int size);
     List<ReportResponse> getMyVotes(String voteType);
     UserProfileSummaryResponse getProfileSummary();
+    UserProfileSummaryResponse updateAvatar(MultipartFile file);
 }
 

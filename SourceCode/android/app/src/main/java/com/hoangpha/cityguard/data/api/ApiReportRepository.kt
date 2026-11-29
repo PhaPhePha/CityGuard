@@ -176,14 +176,49 @@ class ApiReportRepository(
         return response.body()?.data ?: error("API returned empty data")
     }
     private fun toDomain(dto: ReportDto) = Report(
-        id = dto.id, category = dto.type.toCategory(), description = dto.description, address = dto.addressSnapshot,
-        createdAtLabel = dto.createdAt.toRelativeLabel(), trustLabel = dto.trustLabel.toTrustLabel(), confirmCount = dto.confirmCount,
-        noLongerCount = dto.noLongerCount, myVote = dto.userVote?.let { runCatching { VoteType.valueOf(it) }.getOrNull() },
-        imageUri = dto.imageUrl, comments = dto.comments.map { Comment(it.id, it.authorName, it.content, it.createdAt.toRelativeLabel(), it.isOwner) },
-        createdAtMillis = runCatching { Instant.parse(dto.createdAt).toEpochMilli() }.getOrDefault(0L), latitude = dto.latitude,
-        longitude = dto.longitude, creatorId = dto.creatorId, status = dto.status
+        id = dto.id,
+        category = dto.type.toCategory(),
+        description = dto.description,
+        address = dto.addressSnapshot,
+        createdAtLabel = dto.createdAt.toRelativeLabel(),
+        trustLabel = dto.trustLabel.toTrustLabel(),
+        confirmCount = dto.confirmCount,
+        noLongerCount = dto.noLongerCount,
+        myVote = dto.userVote?.let {
+            runCatching {
+                VoteType.valueOf(it)
+            }.getOrNull()
+        },
+        imageUri = dto.imageUrl,
+        comments = dto.comments.map { comment ->
+            Comment(
+                id = comment.id,
+                authorName = comment.authorName,
+                content = comment.content,
+                createdAtLabel = comment.createdAt.toRelativeLabel(),
+                isOwner = comment.isOwner,
+                authorAvatarUrl = comment.authorAvatarUrl
+            )
+        },
+        createdAtMillis = runCatching {
+            Instant.parse(dto.createdAt).toEpochMilli()
+        }.getOrDefault(0L),
+        latitude = dto.latitude,
+        longitude = dto.longitude,
+        creatorId = dto.creatorId,
+        status = dto.status,
+        creatorName = dto.creatorName,
+        creatorAvatarUrl = dto.creatorAvatarUrl
     )
-    private fun String?.toTrustLabel() = when (this) { "HIGH" -> "Cao"; "MEDIUM" -> "Trung bình"; "PENDING_VERIFY" -> "Đang xác minh"; else -> this ?: "Đang xác minh" }
+    private fun String?.toTrustLabel(): String {
+        return when (this) {
+            "HIGH" -> "Cao"
+            "MEDIUM" -> "Trung bình"
+            "LOW" -> "Thấp"
+            "PENDING_VERIFY", null -> "Đang xác minh"
+            else -> this
+        }
+    }
     private fun String.toCategory() = when (this) { "FLOOD" -> IncidentCategory.FLOODING; "ROAD_DAMAGE", "BROKEN_TRAFFIC_LIGHT" -> IncidentCategory.ROAD_DAMAGE; "ROAD_BLOCK", "FALLEN_TREE" -> IncidentCategory.ROAD_OBSTRUCTION; else -> IncidentCategory.TRAFFIC_JAM }
     private fun IncidentCategory.toApiType() = when (this) { IncidentCategory.FLOODING -> "FLOOD"; IncidentCategory.ROAD_DAMAGE -> "ROAD_DAMAGE"; IncidentCategory.ROAD_OBSTRUCTION -> "ROAD_BLOCK"; IncidentCategory.TRAFFIC_JAM -> "TRAFFIC_JAM" }
     private fun String.toRelativeLabel(): String = runCatching {

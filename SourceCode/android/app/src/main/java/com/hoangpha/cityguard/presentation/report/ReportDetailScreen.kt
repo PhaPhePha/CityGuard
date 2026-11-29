@@ -72,6 +72,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.hoangpha.cityguard.data.local.SessionManager
 
 import coil.compose.AsyncImage
+import coil.compose.SubcomposeAsyncImage
 
 import com.hoangpha.cityguard.domain.model.Comment
 import com.hoangpha.cityguard.domain.model.IncidentCategory
@@ -231,7 +232,40 @@ fun ReportDetailScreen(
                             )
                         }
 
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 12.dp)
+                        )
+
+                        val creatorName = report.creatorName
+                            ?.takeIf { it.isNotBlank() }
+                            ?: "Người báo cáo"
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Avatar(
+                                name = creatorName,
+                                avatarUrl = report.creatorAvatarUrl
+                            )
+
+                            Column {
+                                Text(
+                                    text = creatorName,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp
+                                )
+
+                                Text(
+                                    text = "Người báo cáo",
+                                    color = Color.Gray,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+
                         Text(report.description, fontSize = 14.sp)
                         Spacer(Modifier.height(12.dp))
 
@@ -448,7 +482,10 @@ private fun CommentCard(comment: Comment, onDelete: () -> Unit) {
             modifier = Modifier.padding(10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Avatar(comment.authorName)
+            Avatar(
+                name = comment.authorName,
+                avatarUrl = comment.authorAvatarUrl
+            )
             Column(Modifier.weight(1f)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -487,12 +524,47 @@ private fun CommentCard(comment: Comment, onDelete: () -> Unit) {
 }
 
 @Composable
-private fun Avatar(name: String) {
+private fun Avatar(
+    name: String,
+    avatarUrl: String? = null
+) {
     Box(
-        modifier = Modifier.size(32.dp).background(CityGuardYellow, CircleShape),
+        modifier = Modifier
+            .size(32.dp)
+            .clip(CircleShape)
+            .background(CityGuardYellow),
         contentAlignment = Alignment.Center
     ) {
-        Text(name.firstOrNull()?.uppercase() ?: "?", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        if (avatarUrl.isNullOrBlank()) {
+            AvatarFallback(name)
+        } else {
+            SubcomposeAsyncImage(
+                model = avatarUrl,
+                contentDescription = "Ảnh đại diện của $name",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                loading = {
+                    AvatarFallback(name)
+                },
+                error = {
+                    AvatarFallback(name)
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun AvatarFallback(name: String) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = name.trim().firstOrNull()?.uppercase() ?: "?",
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp
+        )
     }
 }
 

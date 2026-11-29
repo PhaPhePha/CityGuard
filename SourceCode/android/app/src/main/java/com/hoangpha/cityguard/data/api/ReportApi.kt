@@ -12,17 +12,37 @@ import retrofit2.http.Query
 import com.google.gson.annotations.SerializedName
 
 data class ReportDto(
-    val id: String, val type: String, val status: String, val trustScore: Int?, val trustLabel: String?,
-    val confirmCount: Int, val noLongerCount: Int, val userVote: String?, val latitude: Double, val longitude: Double,
-    val addressSnapshot: String, val description: String, val imageUrl: String?, val createdAt: String,
-    val expiresAt: String?, val creatorId: String?, val comments: List<CommentDto> = emptyList()
+    val id: String,
+    val type: String,
+    val status: String,
+    val trustScore: Int?,
+    val trustLabel: String?,
+    val confirmCount: Int,
+    val noLongerCount: Int,
+    val userVote: String?,
+    val latitude: Double,
+    val longitude: Double,
+    val addressSnapshot: String,
+    val description: String,
+    val imageUrl: String?,
+    val createdAt: String,
+    val expiresAt: String?,
+    val creatorId: String?,
+    val comments: List<CommentDto> = emptyList(),
+    val creatorName: String? = null,
+    val creatorAvatarUrl: String? = null
 )
 data class CommentDto(
     val id: String,
     val authorName: String,
     val content: String,
     val createdAt: String,
-    @SerializedName(value = "isOwner", alternate = ["owner"]) val isOwner: Boolean = false
+    @SerializedName(
+        value = "isOwner",
+        alternate = ["owner"]
+    )
+    val isOwner: Boolean = false,
+    val authorAvatarUrl: String? = null
 )
 data class CreateReportDto(val requestId: String, val type: String, val description: String, val addressSnapshot: String, val latitude: Double, val longitude: Double, val imageUrl: String?)
 data class VoteDto(val type: String)

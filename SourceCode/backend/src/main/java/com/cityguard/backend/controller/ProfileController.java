@@ -15,9 +15,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
-
 /**
  * Controller quản lý hồ sơ cá nhân và báo cáo của tôi (theo DacTaKyThuat Trang 8 Mục 6.0 & SRS Trang 9 FR-PROF-01).
  */
@@ -52,6 +54,24 @@ public class ProfileController {
     public ResponseEntity<ApiResponse<UserProfileSummaryResponse>> getProfileSummary() {
         UserProfileSummaryResponse response = profileService.getProfileSummary();
         return ResponseEntity.ok(ApiResponse.success("Lấy thông tin hồ sơ thành công", response));
+    }
+    @PostMapping(
+            value = "/avatar",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    @Operation(summary = "Cập nhật ảnh đại diện cá nhân")
+    public ResponseEntity<ApiResponse<UserProfileSummaryResponse>>
+    updateAvatar(@RequestParam("file") MultipartFile file) {
+
+        UserProfileSummaryResponse response =
+                profileService.updateAvatar(file);
+
+        return ResponseEntity.ok(
+                ApiResponse.success(
+                        "Cập nhật ảnh đại diện thành công",
+                        response
+                )
+        );
     }
 
     @GetMapping("/votes")

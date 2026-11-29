@@ -17,13 +17,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.testTag
-
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Icon
+import coil.compose.SubcomposeAsyncImage
 @Composable
 internal fun MapHeader(
     searchQuery: String,
     onSearchChange: (String) -> Unit,
     onProfileClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    avatarUrl: String? = null
+
 ) {
     Row(
         modifier = modifier
@@ -73,10 +81,57 @@ internal fun MapHeader(
         IconButton(
             modifier = Modifier
                 .size(46.dp)
-                .background(Color.White, RoundedCornerShape(50)),
+                .clip(CircleShape)
+                .background(Color.White)
+                .testTag("map_user_avatar"),
             onClick = onProfileClick
         ) {
-            Text("👤", fontSize = 23.sp)
+            MapUserAvatar(
+                avatarUrl = avatarUrl
+            )
         }
+    }
+}
+
+@Composable
+private fun MapUserAvatar(
+    avatarUrl: String?
+) {
+    val imageUrl = avatarUrl
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+
+    if (imageUrl == null) {
+        DefaultMapAvatar()
+    } else {
+        SubcomposeAsyncImage(
+            model = imageUrl,
+            contentDescription = "Ảnh đại diện người dùng",
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(CircleShape),
+            contentScale = ContentScale.Crop,
+            loading = {
+                DefaultMapAvatar()
+            },
+            error = {
+                DefaultMapAvatar()
+            }
+        )
+    }
+}
+
+@Composable
+private fun DefaultMapAvatar() {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.Person,
+            contentDescription = "Hồ sơ cá nhân",
+            tint = Color.Gray,
+            modifier = Modifier.size(28.dp)
+        )
     }
 }

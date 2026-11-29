@@ -39,7 +39,9 @@ import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import androidx.compose.ui.tooling.preview.Preview
 import com.hoangpha.cityguard.ui.preview.*
-
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 private val ProfileCanvas = Color(0xFFFFF8D7)
 
 @Composable
@@ -50,10 +52,39 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    // Mở thư viện và nhận Uri của ảnh được chọn.
+    val photoPickerLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.PickVisualMedia()
+        ) { uri ->
+            uri?.let {
+                viewModel.updateAvatar(it)
+            }
+        }
+
+    // Làm mới hồ sơ khi quay lại màn hình.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        if (!viewModel.state.value.loading) viewModel.load()
+        if (!viewModel.state.value.loading) {
+            viewModel.load()
+        }
     }
-    ProfileContent(navController, authViewModel, onLogout, state, viewModel::load)
+
+    ProfileContent(
+        navController = navController,
+        authViewModel = authViewModel,
+        onLogout = onLogout,
+        state = state,
+        onRetry = viewModel::load,
+        onChangeAvatar = {
+            photoPickerLauncher.launch(
+                PickVisualMediaRequest(
+                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                )
+            )
+        },
+        onClearAvatarFeedback = viewModel::clearAvatarFeedback
+    )
 }
 
 // Cùng một phần hiển thị cho app thật và Preview; không thay bố cục/màu sắc.
@@ -63,11 +94,40 @@ internal fun ProfileContent(
     authViewModel: AuthController,
     onLogout: () -> Unit,
     state: ProfileUiState,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onChangeAvatar: () -> Unit = {},
+    onClearAvatarFeedback: () -> Unit = {}
 ) {
     val profile = state.profile
     val context = LocalContext.current
     var menuInfo by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val avatarFeedback =
+        state.avatarError ?: state.avatarMessage
+
+    if (avatarFeedback != null) {
+        AlertDialog(
+            onDismissRequest = onClearAvatarFeedback,
+            title = {
+                Text(
+                    if (state.avatarError != null) {
+                        "Không thể cập nhật ảnh"
+                    } else {
+                        "Thành công"
+                    }
+                )
+            },
+            text = {
+                Text(avatarFeedback)
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = onClearAvatarFeedback
+                ) {
+                    Text("Đóng")
+                }
+            }
+        )
+    }
     var signingOut by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().background(CityGuardYellow)) {
@@ -80,21 +140,79 @@ internal fun ProfileContent(
                 Spacer(Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        Modifier.size(80.dp).clip(CircleShape).background(CityGuardWhite),
-                        contentAlignment = Alignment.Center
+                        modifier = Modifier.size(88.dp)
                     ) {
-                        val avatarUrl = profile?.avatarUrl?.trim()?.takeIf { it.isNotEmpty() }
-                        if (avatarUrl == null) {
-                            ProfileAvatarPlaceholder()
-                        } else {
-                            // Không tự lấy tên/ảnh từ SDK rồi ghi đè dữ liệu tài khoản local.
-                            SubcomposeAsyncImage(
-                                model = ImageRequest.Builder(context).data(avatarUrl).crossfade(true).build(),
-                                contentDescription = "Ảnh đại diện",
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop,
-                                loading = { ProfileAvatarPlaceholder() },
-                                error = { ProfileAvatarPlaceholder() }
+                        Box(
+                            modifier = Modifier
+                                .size(80.dp)
+                                .clip(CircleShape)
+                                .background(CityGuardWhite)
+                                .clickable(
+                                    enabled = !state.loading &&
+                                            !state.updatingAvatar &&
+                                            profile != null &&
+                                            !signingOut,
+                                    onClick = onChangeAvatar
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            val avatarUrl = profile?.avatarUrl
+                                ?.trim()
+                                ?.takeIf { it.isNotEmpty() }
+
+                            if (avatarUrl == null) {
+                                ProfileAvatarPlaceholder()
+                            } else {
+                                SubcomposeAsyncImage(
+                                    model = ImageRequest.Builder(context)
+                                        .data(avatarUrl)
+                                        .crossfade(true)
+                                        .build(),
+                                    contentDescription = "Ảnh đại diện",
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop,
+                                    loading = { ProfileAvatarPlaceholder() },
+                                    error = { ProfileAvatarPlaceholder() }
+                                )
+                            }
+
+                            if (state.updatingAvatar) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(Color.Black.copy(alpha = 0.45f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(28.dp),
+                                        color = CityGuardWhite,
+                                        strokeWidth = 3.dp
+                                    )
+                                }
+                            }
+                        }
+
+                        // Biểu tượng thay đổi ảnh đại diện.
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(CityGuardBlack)
+                                .clickable(
+                                    enabled = !state.loading &&
+                                            !state.updatingAvatar &&
+                                            profile != null &&
+                                            !signingOut,
+                                    onClick = onChangeAvatar
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CameraAlt,
+                                contentDescription = "Thay đổi ảnh đại diện",
+                                tint = CityGuardWhite,
+                                modifier = Modifier.size(17.dp)
                             )
                         }
                     }
@@ -109,6 +227,25 @@ internal fun ProfileContent(
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(profile?.email.orEmpty(), fontSize = 13.sp, color = CityGuardBlack.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        TextButton(
+                            onClick = onChangeAvatar,
+                            enabled = !state.loading &&
+                                    !state.updatingAvatar &&
+                                    profile != null &&
+                                    !signingOut,
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Text(
+                                text = if (state.updatingAvatar) {
+                                    "Đang cập nhật ảnh..."
+                                } else {
+                                    "Thay đổi ảnh đại diện"
+                                },
+                                color = CityGuardBlack,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
                     }
                 }
             }
@@ -158,7 +295,9 @@ internal fun ProfileContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = !signingOut) {
+                    .clickable(
+                        enabled = !signingOut && !state.updatingAvatar
+                    ) {
                         if (!signingOut) {
                             signingOut = true
                             authViewModel.logout(onLogout)

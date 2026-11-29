@@ -36,5 +36,7 @@ public class ReportResponse {
     private String expiresAt;
     private String creatorId;
     private List<CommentResponse> comments;
+    private String creatorName;
+    private String creatorAvatarUrl;
 }
 

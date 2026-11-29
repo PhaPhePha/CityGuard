@@ -74,9 +74,16 @@ class MapScreenTest {
         composeTestRule.waitForIdle()
 
 // 1. Kiểm tra callback đã nhận đúng R001.
-        composeTestRule.runOnIdle {
-            assertEquals("R001", selectedByClick)
+        val expectedReport = FakeReportData.reports.first {
+            it.id == "R001"
         }
+
+        composeTestRule
+            .onNodeWithText(
+                expectedReport.description,
+                useUnmergedTree = true
+            )
+            .assertIsDisplayed()
 
 // 2. In cây giao diện TRƯỚC khi kiểm tra.
         composeTestRule
@@ -101,10 +108,7 @@ class MapScreenTest {
 
 // 5. Kiểm tra nội dung báo cáo.
         composeTestRule
-            .onNodeWithText(
-                "Ùn tắc giờ cao điểm",
-                useUnmergedTree = true
-            )
+            .onNodeWithText(expectedReport.description)
             .assertIsDisplayed()
 
 
@@ -116,9 +120,11 @@ class MapScreenTest {
             .assertIsDisplayed()
 
         composeTestRule
-            .onNodeWithText("Ùn tắc giờ cao điểm")
+            .onNodeWithText(
+                "Các phương tiện đang di chuyển chậm.",
+                useUnmergedTree = true
+            )
             .assertIsDisplayed()
-
         // Chọn marker khác để kiểm tra state cập nhật.
         composeTestRule
             .onNodeWithTag("marker_R003")

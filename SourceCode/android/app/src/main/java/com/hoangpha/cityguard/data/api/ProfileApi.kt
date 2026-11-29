@@ -2,6 +2,10 @@ package com.hoangpha.cityguard.data.api
 import retrofit2.Response
 import retrofit2.http.GET
 import retrofit2.http.Query
+import okhttp3.MultipartBody
+import retrofit2.http.Multipart
+import retrofit2.http.POST
+import retrofit2.http.Part
 
 data class ProfileSummaryDto(
     val id: Long, val username: String, val email: String, val displayName: String,
@@ -21,6 +25,12 @@ interface ProfileApi {
         @Query("size") size: Int = 20,
         @Query("status") status: String? = null
     ): Response<ApiResponse<PageDto<ReportDto>>>
+
+    @Multipart
+    @POST("api/v1/me/avatar")
+    suspend fun updateAvatar(
+        @Part file: MultipartBody.Part
+    ): Response<ApiResponse<ProfileSummaryDto>>
 
     @GET("api/v1/me/votes")
     suspend fun votes(@Query("voteType") voteType: String? = null): Response<ApiResponse<List<ReportDto>>>
