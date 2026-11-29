@@ -22,6 +22,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.hoangpha.cityguard.presentation.map.MapRoute
 import com.hoangpha.cityguard.ui.auth.AuthController
+import com.hoangpha.cityguard.ui.auth.ChangePasswordScreen
 import com.hoangpha.cityguard.ui.profile.ProfileScreen
 import com.hoangpha.cityguard.ui.profile.MyReportsScreen
 import com.hoangpha.cityguard.ui.theme.CityGuardBlack
@@ -91,6 +92,7 @@ fun MainScreen(authViewModel: AuthController, onLogout: () -> Unit) {
                 )
             }
             composable("profile") { ProfileScreen(navController, authViewModel, onLogout) }
+            composable("change_password") { ChangePasswordScreen(navController) }
             composable("my_reports") { MyReportsScreen(navController) }
         }
 

@@ -150,6 +150,9 @@ internal fun ProfileContent(
             ProfileMenuItem("Cài đặt", "Thông báo, quyền riêng tư", Icons.Default.Settings) {
                 context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()))
             }
+            ProfileMenuItem("Đổi mật khẩu", "Cập nhật mật khẩu tài khoản", Icons.Default.LockReset) {
+                navController.navigate("change_password") { launchSingleTop = true }
+            }
             ProfileMenuItem("Trợ giúp", "Hướng dẫn sử dụng", Icons.Default.HelpOutline) {
                 menuInfo = "Trợ giúp" to "• Đăng ký tài khoản, sau đó đăng nhập để sử dụng.\n• Bản đồ: xem sự cố và mở chi tiết.\n• My Reports: xem các báo cáo của tài khoản đang đăng nhập.\n• Khi tải dữ liệu lỗi: kiểm tra mạng rồi chọn Thử lại.\n• Đăng xuất: kết thúc phiên trên thiết bị."
             }
