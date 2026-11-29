@@ -5,6 +5,7 @@ import com.cityguard.backend.exception.AppException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -45,12 +46,7 @@ public class AvatarStorageService {
             );
         }
 
-        if (publicBaseUrl.isBlank()) {
-            throw new AppException(
-                    ErrorCode.INTERNAL_SERVER_ERROR,
-                    "Máy chủ chưa cấu hình URL lưu ảnh"
-            );
-        }
+        String baseUrl = resolvePublicBaseUrl();
 
         Path target = null;
 
@@ -148,7 +144,7 @@ public class AvatarStorageService {
                 resized.flush();
             }
 
-            return publicBaseUrl.replaceAll("/+$", "")
+            return baseUrl.replaceAll("/+$", "")
                     + "/uploads/" + filename;
 
         } catch (IOException e) {
@@ -164,6 +160,25 @@ public class AvatarStorageService {
                     "Không thể xử lý hoặc lưu ảnh đại diện"
             );
         }
+    }
+
+    private String resolvePublicBaseUrl() {
+        if (publicBaseUrl != null && !publicBaseUrl.isBlank()) {
+            return publicBaseUrl.trim();
+        }
+        try {
+            String contextUrl = ServletUriComponentsBuilder.fromCurrentContextPath()
+                    .build()
+                    .toUriString();
+            if (contextUrl != null && !contextUrl.isBlank()) {
+                return contextUrl;
+            }
+        } catch (IllegalStateException ignored) {
+        }
+        throw new AppException(
+                ErrorCode.INTERNAL_SERVER_ERROR,
+                "Máy chủ chưa cấu hình URL lưu ảnh"
+        );
     }
 
     private AppException invalidImage() {

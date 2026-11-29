@@ -219,17 +219,32 @@ fun ReportDetailScreen(
                                 Text("📍 ${report.address}", fontSize = 12.sp)
                                 Text("🕒 ${report.createdAtLabel}", fontSize = 12.sp, color = Color.Gray)
                             }
-                            val trust = report.trustLabel.trustLabel()
-                            val (badgeBackground, badgeText) = detailTrustColors(trust)
-                            Text(
-                                "Độ tin cậy: $trust",
-                                modifier = Modifier
-                                    .background(badgeBackground, RoundedCornerShape(5.dp))
-                                    .padding(horizontal = 6.dp, vertical = 3.dp),
-                                color = badgeText,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Medium
-                            )
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                val (statusText, statusBg, statusFg) = detailStatusTag(report.status)
+                                Text(
+                                    statusText,
+                                    modifier = Modifier
+                                        .background(statusBg, RoundedCornerShape(5.dp))
+                                        .padding(horizontal = 6.dp, vertical = 3.dp),
+                                    color = statusFg,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                val trust = report.trustLabel.trustLabel()
+                                val (badgeBackground, badgeText) = detailTrustColors(trust)
+                                Text(
+                                    "Độ tin cậy: $trust",
+                                    modifier = Modifier
+                                        .background(badgeBackground, RoundedCornerShape(5.dp))
+                                        .padding(horizontal = 6.dp, vertical = 3.dp),
+                                    color = badgeText,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
                         }
 
                         HorizontalDivider(
@@ -331,28 +346,21 @@ fun ReportDetailScreen(
 
                 // Ô nhập bình luận
                 item {
-                    Row(
+                    OutlinedTextField(
+                        value = state.commentText,
+                        onValueChange = onCommentChanged,
+                        placeholder = { Text("Thêm bình luận...") },
+                        isError = state.commentError != null,
+                        supportingText = { state.commentError?.let { Text(it) } },
+                        enabled = !state.isSendingComment,
+                        shape = RoundedCornerShape(24.dp),
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Avatar("B")
-                        OutlinedTextField(
-                            value = state.commentText,
-                            onValueChange = onCommentChanged,
-                            placeholder = { Text("Thêm bình luận...") },
-                            isError = state.commentError != null,
-                            supportingText = { state.commentError?.let { Text(it) } },
-                            enabled = !state.isSendingComment,
-                            shape = RoundedCornerShape(24.dp),
-                            modifier = Modifier.weight(1f),
-                            trailingIcon = {
-                                IconButton(onClick = onSendComment, enabled = !state.isSendingComment) {
-                                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Gửi")
-                                }
+                        trailingIcon = {
+                            IconButton(onClick = onSendComment, enabled = !state.isSendingComment) {
+                                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Gửi")
                             }
-                        )
-                    }
+                        }
+                    )
                     Spacer(Modifier.height(80.dp))   // chừa chỗ cho thanh điều hướng dưới
                 }
             }
@@ -575,6 +583,14 @@ private fun String?.trustLabel(): String = when (this) {
     "LOW", "Thấp" -> "Thấp"
     "PENDING_VERIFY", "Đang xác minh", null -> "Đang xác minh"
     else -> this
+}
+
+// Tag trạng thái báo cáo (Đang hoạt động / Đã hết hạn)
+private fun detailStatusTag(status: String): Triple<String, Color, Color> = when (status) {
+    "EXPIRED" -> Triple("Đã hết hạn", Color(0xFFEEEEEE), Color.DarkGray)
+    "RESOLVED" -> Triple("Đã giải quyết", Color(0xFFE3F2FD), Color(0xFF1565C0))
+    "HIDDEN" -> Triple("Đã ẩn", Color(0xFFFFEBEE), CityGuardRed)
+    else -> Triple("Đang hoạt động", Color(0xFFE4F5DF), Color(0xFF388E3C))
 }
 
 // Màu huy hiệu độ tin cậy
