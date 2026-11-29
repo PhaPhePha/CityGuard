@@ -13,5 +13,7 @@ public interface ReportVoteRepository extends JpaRepository<ReportVote, Long> {
     long countByReportIdAndVoteType(Long reportId, String voteType);
     long countByUserIdAndVoteType(Long userId, String voteType);
     List<ReportVote> findByUserIdAndReportIdIn(Long userId, List<Long> reportIds);
+    List<ReportVote> findByUserId(Long userId);
+    List<ReportVote> findByUserIdAndVoteType(Long userId, String voteType);
     void deleteByReportId(Long reportId);
 }

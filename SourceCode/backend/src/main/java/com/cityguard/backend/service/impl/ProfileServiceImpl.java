@@ -88,6 +88,36 @@ public class ProfileServiceImpl implements ProfileService {
                 .build();
     }
 
+    @Override
+    public List<ReportResponse> getMyVotes(String voteType) {
+        User currentUser = SecurityUtils.getCurrentUser()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "Vui lòng đăng nhập"));
+
+        List<ReportVote> votes;
+        if (voteType != null && !voteType.isBlank()) {
+            votes = reportVoteRepository.findByUserIdAndVoteType(currentUser.getId(), voteType.trim().toUpperCase());
+        } else {
+            votes = reportVoteRepository.findByUserId(currentUser.getId());
+        }
+
+        List<Report> reports = votes.stream()
+                .map(ReportVote::getReport)
+                .filter(r -> r != null)
+                .toList();
+
+        List<Long> reportIds = reports.stream().map(Report::getId).toList();
+        Map<Long, String> userVotes = Collections.emptyMap();
+        if (!reportIds.isEmpty()) {
+            userVotes = reportVoteRepository.findByUserIdAndReportIdIn(currentUser.getId(), reportIds).stream()
+                    .collect(Collectors.toMap(v -> v.getReport().getId(), ReportVote::getVoteType, (v1, v2) -> v1));
+        }
+
+        final Map<Long, String> votesMap = userVotes;
+        return reports.stream()
+                .map(r -> mapToReportResponse(r, votesMap.get(r.getId())))
+                .toList();
+    }
+
     private ReportResponse mapToReportResponse(Report report, String userVote) {
         ReportType type = null;
         if (report.getCategory() != null && report.getCategory().getCode() != null) {

@@ -278,6 +278,7 @@ fun CreateReportScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(SheetBackground, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
