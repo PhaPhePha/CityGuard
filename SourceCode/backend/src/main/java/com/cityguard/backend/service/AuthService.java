@@ -1,7 +1,7 @@
 package com.cityguard.backend.service;
 
 import com.cityguard.backend.dto.auth.AuthResponse;
-import com.cityguard.backend.dto.auth.FirebaseLoginRequest;
+import com.cityguard.backend.dto.auth.ChangePasswordRequest;
 import com.cityguard.backend.dto.auth.FirebaseLoginRequest;
 import com.cityguard.backend.dto.auth.LoginRequest;
 import com.cityguard.backend.dto.auth.RefreshTokenRequest;
@@ -15,6 +15,7 @@ public interface AuthService {
     AuthResponse login(LoginRequest request);
     AuthResponse loginWithFirebase(FirebaseLoginRequest request);
     AuthResponse refreshToken(RefreshTokenRequest request);
+    void changePassword(ChangePasswordRequest request);
     void logout(RefreshTokenRequest request);
 }
 

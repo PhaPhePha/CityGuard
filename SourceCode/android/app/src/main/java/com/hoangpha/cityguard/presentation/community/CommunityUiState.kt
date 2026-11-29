@@ -2,12 +2,12 @@ package com.hoangpha.cityguard.presentation.community
 
 import com.hoangpha.cityguard.domain.model.Report
 
-enum class CommunityTab { RECENT, NEWEST }
+enum class CommunityTab { NEWEST, RECENT }
 
 data class CommunityUiState(
     val isLoading: Boolean = true,
     val reports: List<Report> = emptyList(),
-    val selectedTab: CommunityTab = CommunityTab.RECENT,
+    val selectedTab: CommunityTab = CommunityTab.NEWEST,
     val errorMessage: String? = null
 ) {
     // Danh sách thực sự hiển thị theo tab đang chọn. Mới nhất luôn ở trên cùng.
@@ -22,6 +22,6 @@ data class CommunityUiState(
     }
 
     companion object {
-        const val RECENT_WINDOW_MILLIS = 24L * 60 * 60 * 1000   // 24 giờ
+        const val RECENT_WINDOW_MILLIS = 3L * 60 * 60 * 1000    // 3 giờ gần đây
     }
 }

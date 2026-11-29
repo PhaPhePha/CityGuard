@@ -31,4 +31,7 @@ interface ProfileApi {
     suspend fun updateAvatar(
         @Part file: MultipartBody.Part
     ): Response<ApiResponse<ProfileSummaryDto>>
+
+    @GET("api/v1/me/votes")
+    suspend fun votes(@Query("voteType") voteType: String? = null): Response<ApiResponse<List<ReportDto>>>
 }

@@ -59,6 +59,6 @@ interface ReportApi {
     @POST("api/v1/reports") suspend fun create(@Body request: CreateReportDto): Response<ApiResponse<ReportDto>>
     @DELETE("api/v1/reports/{id}") suspend fun delete(@Path("id") id: String): Response<ApiResponse<Unit>>
     @POST("api/v1/reports/{id}/vote") suspend fun vote(@Path("id") id: String, @Body request: VoteDto): Response<ApiResponse<ReportDto>>
-    @POST("api/v1/reports/{id}/comments") suspend fun comment(@Path("id") id: String, @Body request: CommentRequestDto): Response<ApiResponse<ReportDto>>
+    @POST("api/v1/reports/{id}/comments") suspend fun comment(@Path("id") id: String, @Body request: CommentRequestDto): Response<ApiResponse<CommentDto>>
     @DELETE("api/v1/comments/{commentId}") suspend fun deleteComment(@Path("commentId") commentId: String): Response<ApiResponse<Unit>>
 }

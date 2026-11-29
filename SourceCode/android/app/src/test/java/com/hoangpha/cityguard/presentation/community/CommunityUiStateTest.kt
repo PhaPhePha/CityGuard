@@ -26,18 +26,19 @@ class CommunityUiStateTest {
 
     private val reports = listOf(
         report("cu", 30 * hour),          // 30 giờ trước
+        report("ngoai3h", 4 * hour),      // 4 giờ trước
         report("moi", 5 * minute),        // 5 phút trước
         report("giua", 2 * hour)          // 2 giờ trước
     )
 
     @Test
-    fun newestTabShowsAllReportsNewestFirst() {
+    fun allTabShowsAllReportsNewestFirst() {
         val state = CommunityUiState(isLoading = false, reports = reports, selectedTab = CommunityTab.NEWEST)
-        assertEquals(listOf("moi", "giua", "cu"), state.visibleReports(now).map { it.id })
+        assertEquals(listOf("moi", "giua", "ngoai3h", "cu"), state.visibleReports(now).map { it.id })
     }
 
     @Test
-    fun recentTabHidesReportsOlderThan24HoursAndSortsNewestFirst() {
+    fun recentTabHidesReportsOlderThan3HoursAndSortsNewestFirst() {
         val state = CommunityUiState(isLoading = false, reports = reports, selectedTab = CommunityTab.RECENT)
         assertEquals(listOf("moi", "giua"), state.visibleReports(now).map { it.id })
     }

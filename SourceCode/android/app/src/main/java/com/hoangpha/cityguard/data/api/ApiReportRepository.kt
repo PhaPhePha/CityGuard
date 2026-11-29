@@ -33,7 +33,9 @@ class ApiReportRepository(
         "TRAFFIC_JAM",
         "FLOOD",
         "ROAD_DAMAGE",
-        "ROAD_BLOCK"
+        "ROAD_BLOCK",
+        "BROKEN_TRAFFIC_LIGHT",
+        "FALLEN_TREE"
     )
     override suspend fun getReportsForMap(
         bbox: String?,
@@ -150,7 +152,7 @@ class ApiReportRepository(
     }
 
     override suspend fun vote(reportId: String, type: VoteType) { requireReport(api.vote(reportId, VoteDto(type.name))) }
-    override suspend fun addComment(reportId: String, content: String) { requireReport(api.comment(reportId, CommentRequestDto(content))) }
+    override suspend fun addComment(reportId: String, content: String) { requireApiData(api.comment(reportId, CommentRequestDto(content))) }
     override suspend fun deleteComment(commentId: String) {
         val response = api.deleteComment(commentId)
         if (!response.isSuccessful) error("Không thể xóa bình luận: HTTP ${response.code()}")

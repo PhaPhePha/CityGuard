@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -102,7 +103,6 @@ fun ReportDetailRoute(
         onCommentChanged = viewModel::onCommentChanged,
         onSendComment = viewModel::sendComment,
         onDeleteComment = viewModel::deleteComment,
-        // TV2 tích hợp TV4: nối nút retry của trạng thái lỗi, giữ màn detail hiện có.
         onRetry = viewModel::load,
         isOwner = isOwner,
         onDelete = { viewModel.delete(onBack) }
@@ -118,7 +118,7 @@ fun ReportDetailScreen(
     onCommentChanged: (String) -> Unit,
     onSendComment: () -> Unit,
     modifier: Modifier = Modifier,
-    onRetry: () -> Unit = {}, // TV2: default giữ tương thích các preview/caller cũ của TV4.
+    onRetry: () -> Unit = {},
     isOwner: Boolean = false,
     onDelete: () -> Unit = {},
     onDeleteComment: (String) -> Unit = {}
@@ -135,7 +135,7 @@ fun ReportDetailScreen(
             }
         }
 
-        // TV2 - Thịnh: thêm riêng trạng thái lỗi tải từ My Reports; không đổi UI khi report tải thành công.
+        //thêm riêng trạng thái lỗi tải từ My Reports; không đổi UI khi report tải thành công.
         state.errorMessage != null && report == null -> {
             Column(
                 modifier = modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
@@ -159,7 +159,7 @@ fun ReportDetailScreen(
         }
 
         else -> {
-            LazyColumn(modifier = modifier.fillMaxSize().background(Color.White)) {
+            LazyColumn(modifier = modifier.fillMaxSize().background(Color.White).imePadding()) {
                 // Ảnh đầu trang kèm nút quay lại
                 item {
                     Box(
@@ -219,9 +219,10 @@ fun ReportDetailScreen(
                                 Text("📍 ${report.address}", fontSize = 12.sp)
                                 Text("🕒 ${report.createdAtLabel}", fontSize = 12.sp, color = Color.Gray)
                             }
-                            val (badgeBackground, badgeText) = detailTrustColors(report.trustLabel)
+                            val trust = report.trustLabel.trustLabel()
+                            val (badgeBackground, badgeText) = detailTrustColors(trust)
                             Text(
-                                "Độ tin cậy: ${report.trustLabel}",
+                                "Độ tin cậy: $trust",
                                 modifier = Modifier
                                     .background(badgeBackground, RoundedCornerShape(5.dp))
                                     .padding(horizontal = 6.dp, vertical = 3.dp),
@@ -567,11 +568,20 @@ private fun AvatarFallback(name: String) {
     }
 }
 
-// Màu huy hiệu độ tin cậy (giống bên Community; có thể gom về một file dùng chung sau)
+// Chuyển đổi mã tiếng Anh sang tiếng Việt (Giống hệt MyReportsScreen)
+private fun String?.trustLabel(): String = when (this) {
+    "HIGH", "Cao" -> "Cao"
+    "MEDIUM", "Trung bình" -> "Trung bình"
+    "LOW", "Thấp" -> "Thấp"
+    "PENDING_VERIFY", "Đang xác minh", null -> "Đang xác minh"
+    else -> this
+}
+
+// Màu huy hiệu độ tin cậy
 private fun detailTrustColors(label: String): Pair<Color, Color> = when (label) {
-    "Cao" -> Pair(Color(0xFFD6F3D8), CityGuardGreen)
-    "Thấp" -> Pair(Color(0xFFFFD9D9), CityGuardRed)
-    else -> Pair(Color(0xFFFFF3C4), CityGuardDarkYellow)
+    "Cao", "HIGH" -> Pair(Color(0xFFE4F5DF), Color(0xFF388E3C))
+    "Thấp", "LOW" -> Pair(Color(0xFFFFEBEE), CityGuardRed)
+    else -> Pair(Color(0xFFFFF0BA), Color(0xFF8C6C00)) // "Trung bình", "Đang xác minh"
 }
 // ----- Xem thử trong Android Studio -----
 private val sampleReport = Report(

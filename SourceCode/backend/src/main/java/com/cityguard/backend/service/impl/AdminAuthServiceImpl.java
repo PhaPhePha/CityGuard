@@ -30,25 +30,25 @@ public class AdminAuthServiceImpl implements AdminAuthService {
                 ? userRepository.findByEmailIgnoreCase(account)
                   .orElseThrow(()-> new AppException(
                 ErrorCode.UNAUTHORIZED,
-                "Tài khoản hoặc mật khẩy không chính xác"))
+                "Tài khoản hoặc mật khẩu không chính xác"))
                 :userRepository.findByUsernameIgnoreCase(account)
                  .orElseThrow(()-> new AppException(
                          ErrorCode.UNAUTHORIZED,
                          "Tài khoản hoặc mật khẩu không chính xác"
                  ));
 
-        if(!passwordEncoder.matches(
+        if (user.getPasswordHash() == null || !passwordEncoder.matches(
                 request.getPassword(), user.getPasswordHash()
         )){
             throw new AppException(
                     ErrorCode.UNAUTHORIZED,
-                    "Tảì khoản hoặc mật khấu không chính xác"
+                    "Tài khoản hoặc mật khẩu không chính xác"
             );
         }
         if(!"ACTIVE".equalsIgnoreCase(user.getStatus())){
             throw new AppException(
                     ErrorCode.FORBIDDEN,
-                    "Tài khoản đã bị khóa hoặc ngừng họat động"
+                    "Tài khoản đã bị khóa hoặc ngừng hoạt động"
             );
         }
 

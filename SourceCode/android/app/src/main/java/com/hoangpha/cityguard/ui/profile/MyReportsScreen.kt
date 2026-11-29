@@ -184,8 +184,8 @@ private fun MyReportCard(report: ReportDto, deleting: Boolean = false, onDelete:
                 if (report.description.orEmpty().isNotBlank()) Text(report.description.orEmpty(), fontSize = 13.sp, color = Color.DarkGray, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val trust = report.trustLabel
-                    ReportBadge("Độ tin cậy: ${trust.trustLabel()}", if (trust == "HIGH") Color(0xFFE4F5DF) else Color(0xFFFFF0BA),
-                        if (trust == "HIGH") Color(0xFF388E3C) else Color(0xFF8C6C00))
+                    ReportBadge("Độ tin cậy: ${trust.trustLabel()}", if (trust == "HIGH") Color(0xFFE4F5DF) else if (trust == "LOW") Color(0xFFFFEBEE) else Color(0xFFFFF0BA),
+                        if (trust == "HIGH") Color(0xFF388E3C) else if (trust == "LOW") Color(0xFFD32F2F) else Color(0xFF8C6C00))
                     Spacer(Modifier.weight(1f))
                     Icon(Icons.Default.ThumbUp, contentDescription = "Lượt xác nhận", Modifier.size(12.dp), tint = CityGuardGreen)
                     Text(" ${report.confirmCount}  ", fontSize = 11.sp, color = Color.Gray)

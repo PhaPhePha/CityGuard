@@ -7,6 +7,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -106,6 +107,19 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
             @Param("categoryId") Long categoryId,
             @Param("status") ReportStatus status,
             Pageable pageable
+    );
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+        UPDATE Report r
+        SET r.status = com.cityguard.backend.enums.ReportStatus.EXPIRED,
+            r.updatedAt = :now
+        WHERE r.status IN :activeStatuses
+          AND r.expiresAt <= :now
+    """)
+    int expireElapsedReports(
+            @Param("activeStatuses") List<ReportStatus> activeStatuses,
+            @Param("now") OffsetDateTime now
     );
 
 }

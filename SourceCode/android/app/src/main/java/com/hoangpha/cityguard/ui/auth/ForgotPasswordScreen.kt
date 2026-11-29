@@ -34,7 +34,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
+import com.hoangpha.cityguard.data.api.userMessage
 import com.hoangpha.cityguard.R
 import com.hoangpha.cityguard.ui.theme.*
 
@@ -48,17 +50,7 @@ fun ForgotPasswordScreen(navController: NavController) {
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    var showRecoveryUnavailable by remember { mutableStateOf(false) }
-    fun submitRecovery() {
-        val error = when {
-            !android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> "Vui lòng nhập email hợp lệ."
-            newPassword.length !in 6..100 -> "Mật khẩu mới phải có từ 6 đến 100 ký tự."
-            newPassword != confirmNewPassword -> "Mật khẩu xác nhận không khớp."
-            else -> null
-        }
-        if (error != null) scope.launch { snackbarHostState.showSnackbar(error) }
-        else showRecoveryUnavailable = true // không giả báo đổi mật khẩu thành công khi chưa có xác minh danh tính.
-    }
+    val context = LocalContext.current
 
     Box(
         modifier = Modifier
@@ -102,7 +94,7 @@ fun ForgotPasswordScreen(navController: NavController) {
             Image(
                 painter = painterResource(id = R.drawable.logo_cityguard),
                 contentDescription = "Logo",
-                modifier = Modifier.size(150.dp)
+                modifier = Modifier.size(112.dp)
             )
 
             Text("Khôi phục mật khẩu", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = CityGuardBlack, textAlign = TextAlign.Center)
@@ -188,13 +180,38 @@ fun ForgotPasswordScreen(navController: NavController) {
             Spacer(modifier = Modifier.height(24.dp))
 
             // Nút Xác nhận đổi mật khẩu
+            var loading by remember { mutableStateOf(false) }
             Button(
-                onClick = ::submitRecovery,
+                onClick = {
+                    val error = when {
+                        !android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> "Vui lòng nhập email hợp lệ."
+                        newPassword.length !in 6..100 -> "Mật khẩu mới phải có từ 6 đến 100 ký tự."
+                        newPassword != confirmNewPassword -> "Mật khẩu xác nhận không khớp."
+                        else -> null
+                    }
+                    if (error != null) {
+                        scope.launch { snackbarHostState.showSnackbar(error) }
+                    } else {
+                        loading = true
+                        scope.launch {
+                            try {
+                                val api = com.hoangpha.cityguard.data.api.ApiClient.auth(com.hoangpha.cityguard.data.local.SessionManager(context.applicationContext))
+                                com.hoangpha.cityguard.data.api.requireApiSuccess(api.resetPassword(com.hoangpha.cityguard.data.api.ResetPasswordRequest(email.trim(), newPassword)))
+                                snackbarHostState.showSnackbar("Đổi mật khẩu thành công. Vui lòng đăng nhập lại.")
+                                navController.navigate("login") { popUpTo("forgot_password") { inclusive = true } }
+                            } catch (e: Exception) {
+                                snackbarHostState.showSnackbar(e.userMessage())
+                            } finally { loading = false }
+                        }
+                    }
+                },
+                enabled = !loading,
                 modifier = Modifier.fillMaxWidth().height(52.dp).testTag("recovery_submit"),
                 colors = ButtonDefaults.buttonColors(containerColor = CityGuardBlack),
                 shape = RoundedCornerShape(18.dp)
             ) {
-                Text("XÁC NHẬN ĐỔI MẬT KHẨU", color = CityGuardWhite, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = CityGuardWhite, strokeWidth = 2.dp)
+                else Text("XÁC NHẬN ĐỔI MẬT KHẨU", color = CityGuardWhite, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -218,11 +235,5 @@ fun ForgotPasswordScreen(navController: NavController) {
                 .padding(horizontal = 12.dp, vertical = 8.dp).zIndex(2f)
         )
     }
-    if (showRecoveryUnavailable) AlertDialog(
-        onDismissRequest = { showRecoveryUnavailable = false },
-        title = { Text("Chưa thể khôi phục mật khẩu") },
-        text = { Text("Khôi phục mật khẩu hiện chưa khả dụng. Mật khẩu của bạn chưa được thay đổi. Vui lòng liên hệ nhóm hỗ trợ CityGuard.") },
-        confirmButton = { TextButton(onClick = { showRecoveryUnavailable = false }) { Text("Đã hiểu") } }
-    )
 
 }

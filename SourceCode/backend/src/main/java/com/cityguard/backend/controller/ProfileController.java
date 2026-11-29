@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 /**
  * Controller quản lý hồ sơ cá nhân và báo cáo của tôi (theo DacTaKyThuat Trang 8 Mục 6.0 & SRS Trang 9 FR-PROF-01).
  */
@@ -54,9 +56,9 @@ public class ProfileController {
         return ResponseEntity.ok(ApiResponse.success("Lấy thông tin hồ sơ thành công", response));
     }
     @PostMapping(
-        value = "/avatar",
-        consumes = MediaType.MULTIPART_FORM_DATA_VALUE
-)
+            value = "/avatar",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
     @Operation(summary = "Cập nhật ảnh đại diện cá nhân")
     public ResponseEntity<ApiResponse<UserProfileSummaryResponse>>
     updateAvatar(@RequestParam("file") MultipartFile file) {
@@ -72,4 +74,16 @@ public class ProfileController {
         );
     }
 
+    @GetMapping("/votes")
+    @Operation(
+            summary = "Danh sách báo cáo đã xác nhận/vote của tôi",
+            description = "Lấy danh sách các báo cáo mà tài khoản hiện tại đã vote, hỗ trợ lọc theo voteType (CONFIRMED hoặc NO_LONGER)"
+    )
+    public ResponseEntity<ApiResponse<List<ReportResponse>>> getMyVotes(
+            @Parameter(description = "Lọc theo loại vote (CONFIRMED hoặc NO_LONGER)")
+            @RequestParam(required = false) String voteType
+    ) {
+        List<ReportResponse> response = profileService.getMyVotes(voteType);
+        return ResponseEntity.ok(ApiResponse.success("Lấy danh sách xác nhận thành công", response));
+    }
 }

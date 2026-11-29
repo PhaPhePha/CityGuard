@@ -26,15 +26,20 @@ object ApiClient {
             .addInterceptor(logging)
             .addInterceptor { chain ->
                 val original = chain.request()
-                // Login/Register/Logout không gắn JWT cũ, tránh phiên cũ cản việc đăng nhập lại.
-                val isAuthRequest = original.url.encodedPath.startsWith("/api/v1/auth/")
-                val token = if (isAuthRequest) null else runBlocking { sessionManager.getToken() }
+                // Public auth requests skip the old JWT. Protected auth actions (e.g. password change)
+                // still require the current CityGuard session.
+                val path = original.url.encodedPath
+                val isPublicAuthRequest = path in setOf(
+                    "/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/firebase",
+                    "/api/v1/auth/firebase-login", "/api/v1/auth/logout", "/api/v1/auth/refresh"
+                )
+                val token = if (isPublicAuthRequest) null else runBlocking { sessionManager.getToken() }
                 val request = original.newBuilder().apply {
                     if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
                 }.build()
                 val response = chain.proceed(request)
                 // 401 Login chỉ là sai thông tin; 401 từ API bảo vệ mới báo phiên không còn hợp lệ.
-                if (!isAuthRequest && response.code == 401 && token != null) {
+                if (!isPublicAuthRequest && response.code == 401 && token != null) {
                     runBlocking { sessionManager.clearIfTokenMatches(token) }
                 }
                 response
