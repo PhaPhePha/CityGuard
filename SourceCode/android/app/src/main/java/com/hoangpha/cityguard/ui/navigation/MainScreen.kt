@@ -43,6 +43,42 @@ sealed class BottomNavItem(var title: String, var icon: androidx.compose.ui.grap
 fun MainScreen(authViewModel: AuthController, onLogout: () -> Unit) {
     val navController = rememberNavController()
     val items = listOf(BottomNavItem.Map, BottomNavItem.CreateReport, BottomNavItem.Community, BottomNavItem.Profile)
+    fun navigateToTab(route: String) {
+        val currentDestination =
+            navController.currentDestination?.route
+
+        // Không điều hướng lại tab đang hiển thị.
+        if (currentDestination == route) return
+
+        // Quay trực tiếp về Map thay vì restore
+        // một back stack đã lưu.
+        if (route == BottomNavItem.Map.route) {
+            val returnedToMap = navController.popBackStack(
+                route = BottomNavItem.Map.route,
+                inclusive = false
+            )
+
+            if (!returnedToMap) {
+                navController.navigate(route) {
+                    launchSingleTop = true
+                    restoreState = false
+                }
+            }
+
+            return
+        }
+
+        navController.navigate(route) {
+            popUpTo(
+                navController.graph.findStartDestination().id
+            ) {
+                saveState = true
+            }
+
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -63,7 +99,7 @@ fun MainScreen(authViewModel: AuthController, onLogout: () -> Unit) {
             composable("map") {
                 MapRoute(
                     modifier = Modifier.testTag("map_route"),
-                    onOpenProfile = { navController.navigate("profile") },
+                    onOpenProfile = {navigateToTab(BottomNavItem.Profile.route) },
                     onOpenReportDetails = { id -> navController.navigate("report_detail/$id") }
                 )
             }
@@ -106,15 +142,16 @@ fun MainScreen(authViewModel: AuthController, onLogout: () -> Unit) {
                     label = { Text(item.title) },
                     selected = currentRoute == item.route || (currentRoute == "my_reports" && item.route == "profile"),
                     onClick = {
-                        // đang ở My Reports mà bấm Hồ sơ thì trở về hồ sơ, không restore lại chính màn con.
-                        if (currentRoute == "my_reports" && item.route == "profile") {
-                            navController.popBackStack("profile", inclusive = false)
+                        if (
+                            currentRoute == "my_reports" &&
+                            item.route == BottomNavItem.Profile.route
+                        ) {
+                            navController.popBackStack(
+                                "profile",
+                                inclusive = false
+                            )
                         } else {
-                            navController.navigate(item.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
+                            navigateToTab(item.route)
                         }
                     },
                     colors = NavigationBarItemDefaults.colors(
