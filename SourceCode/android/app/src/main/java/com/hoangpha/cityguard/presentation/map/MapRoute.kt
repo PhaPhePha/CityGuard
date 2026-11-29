@@ -21,16 +21,27 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hoangpha.cityguard.data.location.AndroidLocationProvider
 import com.hoangpha.cityguard.domain.location.LocationResult
-
+import com.hoangpha.cityguard.ui.profile.ProfileViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 @Composable
 fun MapRoute(
     modifier: Modifier = Modifier,
     onOpenProfile: (() -> Unit)? = null,
     onOpenReportDetails: ((String) -> Unit)? = null,
-    mapViewModel: MapViewModel = viewModel()
+    mapViewModel: MapViewModel = viewModel(),
+    profileViewModel: ProfileViewModel = viewModel()
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val profileState by
+    profileViewModel.state.collectAsStateWithLifecycle()
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (!profileViewModel.state.value.loading) {
+            profileViewModel.load()
+        }
+    }
 
     val locationProvider = remember(context.applicationContext) {
         AndroidLocationProvider(context.applicationContext)
@@ -95,6 +106,7 @@ fun MapRoute(
         modifier = modifier,
         onOpenProfile = onOpenProfile,
         onOpenReportDetails = onOpenReportDetails,
+        avatarUrl = profileState.profile?.avatarUrl,
         onSelectReport = mapViewModel::selectReport,
         locationUiState = locationViewModel.uiState,
         hasLocationPermission = hasLocationPermission,
