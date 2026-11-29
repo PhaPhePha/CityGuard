@@ -33,6 +33,24 @@ internal fun <T> requireApiData(response: Response<ApiResponse<T>>): T {
     }
     return envelope.data
 }
+internal fun <T> requireApiSuccess(response: Response<ApiResponse<T>>) {
+    if (!response.isSuccessful) {
+        val serverMessage = runCatching {
+            Gson().fromJson(response.errorBody()?.string(), ErrorBody::class.java)?.message
+        }.getOrNull()
+        val fallback = when (response.code()) {
+            400 -> "Thông tin chưa hợp lệ. Vui lòng kiểm tra lại."
+            401 -> "Mật khẩu hiện tại không đúng hoặc phiên đăng nhập đã hết hạn."
+            404, 501 -> "Máy chủ chưa hỗ trợ chức năng đổi mật khẩu."
+            else -> "Không đổi được mật khẩu. Vui lòng thử lại."
+        }
+        throw ApiException(response.code(), serverMessage?.takeIf { it.isNotBlank() } ?: fallback)
+    }
+    if (response.body()?.success != true) {
+        throw ApiException(response.code(), response.body()?.message?.takeIf { it.isNotBlank() }
+            ?: "Máy chủ chưa xác nhận đổi mật khẩu.")
+    }
+}
 internal fun Throwable.userMessage(): String = when (this) {
     is ApiException -> message ?: "Yêu cầu không thành công."
     is SocketTimeoutException -> "Kết nối quá thời gian chờ. Vui lòng thử lại."

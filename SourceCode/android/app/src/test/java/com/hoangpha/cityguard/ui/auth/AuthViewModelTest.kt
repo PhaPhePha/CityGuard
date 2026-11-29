@@ -321,5 +321,7 @@ class AuthViewModelTest {
         override suspend fun logout(request: RefreshTokenRequest): Response<ApiResponse<Unit>> {
             throw java.io.IOException("offline")
         }
+        override suspend fun changePassword(request: ChangePasswordRequest): Response<ApiResponse<Unit>> = Response.success(ApiResponse(true, null, Unit))
+        override suspend fun resetPassword(request: ResetPasswordRequest): Response<ApiResponse<Unit>> = Response.success(ApiResponse(true, null, Unit))
     }
 }
