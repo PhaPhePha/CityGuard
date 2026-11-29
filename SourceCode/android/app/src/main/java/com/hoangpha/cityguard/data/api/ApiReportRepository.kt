@@ -1,8 +1,6 @@
 package com.hoangpha.cityguard.data.api
 
 import android.content.ContentResolver
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 
 import com.hoangpha.cityguard.domain.model.Comment
@@ -14,7 +12,6 @@ import com.hoangpha.cityguard.domain.repository.ReportRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import java.time.Instant
-import java.io.ByteArrayOutputStream
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -24,7 +21,6 @@ class ApiReportRepository(
     private val api: ReportApi,
     private val contentResolver: ContentResolver? = null
 ) : ReportRepository,MapReportRepository {
-    private data class PreparedImage(val bytes: ByteArray, val mimeType: String, val filename: String)
     private companion object {
         const val MAX_UPLOAD_BYTES = 4 * 1024 * 1024
         const val MAX_IMAGE_SIDE = 2000
@@ -109,46 +105,17 @@ class ApiReportRepository(
     }
 
     /** Nén ở máy trước khi gửi để ảnh camera lớn vẫn nằm dưới giới hạn backend. */
-    private fun prepareImageForUpload(resolver: ContentResolver, uri: Uri, mimeType: String): PreparedImage {
+    private fun prepareImageForUpload(resolver: ContentResolver, uri: Uri, mimeType: String): PreparedUploadImage {
         val originalBytes = resolver.openInputStream(uri)?.use { it.readBytes() }
             ?: error("Không đọc được ảnh đính kèm")
         if (originalBytes.size <= MAX_UPLOAD_BYTES) {
-            return PreparedImage(originalBytes, mimeType, "report-image.jpg")
+            return PreparedUploadImage(originalBytes, mimeType, "report-image.jpg")
         }
-        return PreparedImage(compressImageForUpload(originalBytes), "image/jpeg", "report-image.jpg")
-    }
-
-    private fun compressImageForUpload(bytes: ByteArray): ByteArray {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) error("Ảnh đính kèm không hợp lệ")
-
-        var sample = 1
-        while (bounds.outWidth / sample > MAX_IMAGE_SIDE || bounds.outHeight / sample > MAX_IMAGE_SIDE) {
-            sample *= 2
-        }
-        val options = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 }
-        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
-            ?: error("Không thể giải mã ảnh đính kèm")
-
-        try {
-            var quality = 85
-            var result: ByteArray
-            do {
-                result = ByteArrayOutputStream().use { output ->
-                    if (!bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)) {
-                        error("Không thể nén ảnh đính kèm")
-                    }
-                    output.toByteArray()
-                }
-                quality -= 10
-            } while (result.size > MAX_UPLOAD_BYTES && quality >= 45)
-
-            if (result.size > MAX_UPLOAD_BYTES) error("Ảnh quá lớn, vui lòng chọn ảnh khác")
-            return result
-        } finally {
-            bitmap.recycle()
-        }
+        return PreparedUploadImage(
+            bytes = compressImageToMaxBytes(originalBytes, MAX_UPLOAD_BYTES, MAX_IMAGE_SIDE),
+            mimeType = "image/jpeg",
+            filename = "report-image.jpg"
+        )
     }
 
     override suspend fun vote(reportId: String, type: VoteType) { requireReport(api.vote(reportId, VoteDto(type.name))) }

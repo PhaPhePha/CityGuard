@@ -79,7 +79,7 @@ fun ChangePasswordScreen(navController: NavController) {
         }
         
         Column(
-            Modifier.weight(1f).fillMaxWidth().imePadding().verticalScroll(rememberScrollState())
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
                 .padding(horizontal = 28.dp).padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -93,9 +93,9 @@ fun ChangePasswordScreen(navController: NavController) {
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                PasswordField("Mật khẩu hiện tại", current, { current = it }, currentVisible, { currentVisible = !currentVisible }, loading, "current_password")
-                PasswordField("Mật khẩu mới", newPassword, { newPassword = it }, newVisible, { newVisible = !newVisible }, loading, "new_password")
-                PasswordField("Nhập lại mật khẩu mới", confirm, { confirm = it }, confirmVisible, { confirmVisible = !confirmVisible }, loading, "confirm_password")
+                PasswordField("Mật khẩu hiện tại", current, { current = it }, currentVisible, { currentVisible = !currentVisible }, !loading, "current_password")
+                PasswordField("Mật khẩu mới", newPassword, { newPassword = it }, newVisible, { newVisible = !newVisible }, !loading, "new_password")
+                PasswordField("Nhập lại mật khẩu mới", confirm, { confirm = it }, confirmVisible, { confirmVisible = !confirmVisible }, !loading, "confirm_password")
             }
             
             Spacer(Modifier.height(24.dp))
@@ -105,7 +105,7 @@ fun ChangePasswordScreen(navController: NavController) {
                 else Text("XÁC NHẬN ĐỔI MẬT KHẨU", color = CityGuardWhite, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
         }
-        SnackbarHost(snackbar, Modifier.navigationBarsPadding().imePadding().padding(horizontal = 12.dp, vertical = 8.dp).zIndex(2f))
+        SnackbarHost(snackbar, Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp).zIndex(2f))
     }
 }
 

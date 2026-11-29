@@ -37,6 +37,8 @@ class ProfileViewModel @JvmOverloads constructor(
 
     private companion object {
         const val MAX_AVATAR_BYTES = 5 * 1024 * 1024
+        const val TARGET_AVATAR_BYTES = 4 * 1024 * 1024
+        const val MAX_AVATAR_SIDE = 1024
     }
 
     private val _state = MutableStateFlow(ProfileUiState())
@@ -161,42 +163,24 @@ class ProfileViewModel @JvmOverloads constructor(
 
         val bytes = try {
             resolver.openInputStream(uri)?.use { input ->
-
                 val output = ByteArrayOutputStream()
                 val buffer = ByteArray(8192)
-
                 while (true) {
                     ensureActive()
-
                     val count = input.read(buffer)
-
                     if (count == -1) break
-
-                    if (output.size() + count >=
-                        MAX_AVATAR_BYTES
-                    ) {
-                        throw ApiException(
-                            400,
-                            "Ảnh đại diện phải nhỏ hơn 5MB"
-                        )
-                    }
-
                     output.write(buffer, 0, count)
                 }
-
                 output.toByteArray()
-
             } ?: throw ApiException(
                 400,
                 "Không thể đọc ảnh đã chọn"
             )
-
         } catch (e: IOException) {
             throw ApiException(
                 400,
                 "Không thể đọc ảnh đã chọn"
             )
-
         } catch (e: SecurityException) {
             throw ApiException(
                 400,
@@ -211,13 +195,24 @@ class ProfileViewModel @JvmOverloads constructor(
             )
         }
 
-        val requestBody = bytes.toRequestBody(
-            mimeType.toMediaType()
+        val prepared = if (bytes.size < MAX_AVATAR_BYTES) {
+            PreparedUploadImage(bytes, mimeType, "avatar.$extension")
+        } else {
+            val compressed = try {
+                compressImageToMaxBytes(bytes, TARGET_AVATAR_BYTES, MAX_AVATAR_SIDE)
+            } catch (e: IllegalStateException) {
+                throw ApiException(400, e.message ?: "Ảnh quá lớn, vui lòng chọn ảnh khác")
+            }
+            PreparedUploadImage(compressed, "image/jpeg", "avatar.jpg")
+        }
+
+        val requestBody = prepared.bytes.toRequestBody(
+            prepared.mimeType.toMediaType()
         )
 
         MultipartBody.Part.createFormData(
             name = "file",
-            filename = "avatar.$extension",
+            filename = prepared.filename,
             body = requestBody
         )
     }
