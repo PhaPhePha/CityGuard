@@ -1,8 +1,7 @@
 package com.cityguard.backend.controller;
 
 import com.cityguard.backend.dto.auth.AuthResponse;
-import com.cityguard.backend.dto.auth.FirebaseLoginRequest;
-import com.cityguard.backend.dto.auth.FirebaseLoginRequest;
+import com.cityguard.backend.dto.auth.ChangePasswordRequest;
 import com.cityguard.backend.dto.auth.FirebaseLoginRequest;
 import com.cityguard.backend.dto.auth.LoginRequest;
 import com.cityguard.backend.dto.auth.RefreshTokenRequest;
@@ -16,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -65,5 +65,15 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Void>> logout(@RequestBody(required = false) RefreshTokenRequest request) {
         authService.logout(request);
         return ResponseEntity.ok(ApiResponse.success("Đăng xuất thành công", null));
+    }
+
+    @PutMapping("/change-password")
+    @Operation(
+            summary = "Đổi mật khẩu",
+            description = "Đổi mật khẩu tài khoản. Nếu tài khoản đã có mật khẩu: bắt buộc khớp oldPassword. Nếu tài khoản social (chưa có mật khẩu): cho phép đặt mật khẩu mới ngay."
+    )
+    public ResponseEntity<ApiResponse<Void>> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        authService.changePassword(request);
+        return ResponseEntity.ok(ApiResponse.success("Đổi mật khẩu thành công", null));
     }
 }

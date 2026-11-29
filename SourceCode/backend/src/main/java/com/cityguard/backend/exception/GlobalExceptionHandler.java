@@ -4,15 +4,11 @@ import com.cityguard.backend.dto.common.ErrorResponse;
 import com.cityguard.backend.enums.ErrorCode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.servlet.resource.NoResourceFoundException;
-
-import java.time.Instant;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.Instant;
@@ -59,22 +55,22 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(ErrorResponse.of(ErrorCode.INVALID_INPUT, message));
     }
 
-    @ExceptionHandler(NoResourceFoundException.class)
-    public ResponseEntity<ErrorResponse> handleNoResourceFound(NoResourceFoundException ex) {
-        log.warn("Không tìm thấy tài nguyên: {}", ex.getResourcePath());
-        ErrorResponse errorResponse = ErrorResponse.builder()
-                .success(false)
-                .errorCode("NOT_FOUND")
-                .message("Không tìm thấy đường dẫn API")
-                .timestamp(Instant.now())
-                .build();
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
-    }
-
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleHttpMessageNotReadable(HttpMessageNotReadableException ex) {
         log.warn("Dữ liệu JSON không hợp lệ hoặc sai định dạng: {}", ex.getMessage());
         return ResponseEntity.badRequest()
                 .body(ErrorResponse.of(ErrorCode.INVALID_INPUT, "Dữ liệu JSON không hợp lệ hoặc sai định dạng"));
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNoResourceFound(NoResourceFoundException ex) {
+        log.warn("Không tìm thấy đường dẫn API: {}", ex.getResourcePath());
+        ErrorResponse errorResponse = ErrorResponse.builder()
+                .success(false)
+                .errorCode("NOT_FOUND")
+                .message("Không tìm thấy đường dẫn API yêu cầu")
+                .timestamp(Instant.now())
+                .build();
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
     }
 }

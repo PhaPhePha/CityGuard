@@ -2,6 +2,7 @@ package com.cityguard.backend.service.impl;
 
 import com.cityguard.backend.dto.common.PageResponse;
 import com.cityguard.backend.dto.report.ReportResponse;
+import com.cityguard.backend.dto.user.UpdateProfileRequest;
 import com.cityguard.backend.dto.user.UserProfileSummaryResponse;
 import com.cityguard.backend.entity.Report;
 import com.cityguard.backend.entity.ReportMetrics;
@@ -14,6 +15,7 @@ import com.cityguard.backend.enums.TrustLabel;
 import com.cityguard.backend.exception.AppException;
 import com.cityguard.backend.repository.ReportRepository;
 import com.cityguard.backend.repository.ReportVoteRepository;
+import com.cityguard.backend.repository.UserRepository;
 import com.cityguard.backend.security.SecurityUtils;
 import com.cityguard.backend.service.ProfileService;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +26,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
@@ -38,6 +41,7 @@ public class ProfileServiceImpl implements ProfileService {
 
     private final ReportRepository reportRepository;
     private final ReportVoteRepository reportVoteRepository;
+    private final UserRepository userRepository;
 
     @Override
     public PageResponse<ReportResponse> getMyReports(ReportStatus status, int page, int size) {
@@ -55,7 +59,6 @@ public class ProfileServiceImpl implements ProfileService {
             reportPage = reportRepository.findByUserId(currentUser.getId(), pageable);
         }
 
-        // Tải các vote của user đối với các report này
         List<Long> reportIds = reportPage.getContent().stream().map(Report::getId).toList();
         Map<Long, String> userVotes = Collections.emptyMap();
         if (!reportIds.isEmpty()) {
@@ -83,6 +86,59 @@ public class ProfileServiceImpl implements ProfileService {
                 .displayName(currentUser.getDisplayName())
                 .avatarUrl(currentUser.getAvatarUrl())
                 .role(currentUser.getRole())
+                .reportCount(reportCount)
+                .confirmedReports(confirmedReports)
+                .build();
+    }
+
+    @Override
+    public List<ReportResponse> getConfirmedReports() {
+        User currentUser = SecurityUtils.getCurrentUser()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "Vui lòng đăng nhập để xem danh sách đã xác nhận"));
+
+        List<ReportVote> votes = reportVoteRepository
+                .findByUserIdAndVoteTypeWithDetails(currentUser.getId(), "CONFIRMED");
+
+        return votes.stream()
+                .map(v -> mapToReportResponse(v.getReport(), v.getVoteType()))
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public UserProfileSummaryResponse updateProfile(UpdateProfileRequest request) {
+        User currentUser = SecurityUtils.getCurrentUser()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "Vui lòng đăng nhập để cập nhật thông tin cá nhân"));
+
+        // Reload trong cùng transaction để tránh detached entity
+        User user = userRepository.findById(currentUser.getId())
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "Không tìm thấy người dùng"));
+
+        boolean modified = false;
+        if (request.getDisplayName() != null && !request.getDisplayName().isBlank()) {
+            user.setDisplayName(request.getDisplayName().trim());
+            modified = true;
+        }
+        if (request.getAvatarUrl() != null) {
+            user.setAvatarUrl(request.getAvatarUrl().isBlank() ? null : request.getAvatarUrl().trim());
+            modified = true;
+        }
+
+        if (modified) {
+            user.setUpdatedAt(OffsetDateTime.now());
+            user = userRepository.save(user);
+        }
+
+        long reportCount = reportRepository.countByUserId(user.getId());
+        long confirmedReports = reportVoteRepository.countByUserIdAndVoteType(user.getId(), "CONFIRMED");
+
+        return UserProfileSummaryResponse.builder()
+                .id(user.getId())
+                .username(user.getUsername())
+                .email(user.getEmail())
+                .displayName(user.getDisplayName())
+                .avatarUrl(user.getAvatarUrl())
+                .role(user.getRole())
                 .reportCount(reportCount)
                 .confirmedReports(confirmedReports)
                 .build();
@@ -126,7 +182,7 @@ public class ProfileServiceImpl implements ProfileService {
         return ReportResponse.builder()
                 .id(report.getPublicId())
                 .type(type)
-                .status(report.getStatus())
+                .status(effectiveStatus(report))
                 .trustScore(trustScore)
                 .trustLabel(trustLabel)
                 .confirmCount(confirmCount)
@@ -140,8 +196,19 @@ public class ProfileServiceImpl implements ProfileService {
                 .createdAt(createdAtStr)
                 .expiresAt(expiresAtStr)
                 .creatorId(creatorId)
+                .creatorName(report.getUser() != null ? report.getUser().getDisplayName() : null)
+                .creatorAvatarUrl(report.getUser() != null ? report.getUser().getAvatarUrl() : null)
                 .comments(List.of())
                 .build();
     }
-}
 
+    private ReportStatus effectiveStatus(Report report) {
+        ReportStatus s = report.getStatus();
+        if ((s == ReportStatus.PENDING_VERIFY || s == ReportStatus.ACTIVE)
+                && report.getExpiresAt() != null
+                && report.getExpiresAt().isBefore(OffsetDateTime.now())) {
+            return ReportStatus.EXPIRED;
+        }
+        return s;
+    }
+}

@@ -451,6 +451,17 @@ public class ReportServiceImpl implements ReportService {
                 ? String.valueOf(report.getUser().getId())
                 : null;
 
+        // Runtime expiry: Nếu chưa được scheduler cập nhật, trả về EXPIRED ngay lập tức
+        ReportStatus effectiveStatus = report.getStatus();
+        if ((effectiveStatus == ReportStatus.PENDING_VERIFY || effectiveStatus == ReportStatus.ACTIVE)
+                && report.getExpiresAt() != null
+                && report.getExpiresAt().isBefore(OffsetDateTime.now())) {
+            effectiveStatus = ReportStatus.EXPIRED;
+        }
+
+        String creatorName = report.getUser() != null ? report.getUser().getDisplayName() : null;
+        String creatorAvatarUrl = report.getUser() != null ? report.getUser().getAvatarUrl() : null;
+
         List<CommentResponse> comments = List.of();
         if (includeComments) {
             Long currentUserId = SecurityUtils.getCurrentUserId().orElse(null);
@@ -463,7 +474,7 @@ public class ReportServiceImpl implements ReportService {
         return ReportResponse.builder()
                 .id(report.getPublicId())
                 .type(type)
-                .status(report.getStatus())
+                .status(effectiveStatus)
                 .trustScore(trustScore)
                 .trustLabel(trustLabel)
                 .confirmCount(confirmCount)
@@ -477,6 +488,8 @@ public class ReportServiceImpl implements ReportService {
                 .createdAt(createdAtStr)
                 .expiresAt(expiresAtStr)
                 .creatorId(creatorId)
+                .creatorName(creatorName)
+                .creatorAvatarUrl(creatorAvatarUrl)
                 .comments(comments)
                 .build();
     }
@@ -506,6 +519,7 @@ public class ReportServiceImpl implements ReportService {
                 .id(String.valueOf(comment.getId()))
                 .authorId(comment.getUser() != null ? String.valueOf(comment.getUser().getId()) : null)
                 .authorName(comment.getUser() != null ? comment.getUser().getDisplayName() : null)
+                .authorAvatarUrl(comment.getUser() != null ? comment.getUser().getAvatarUrl() : null)
                 .body(comment.getBody())
                 .content(comment.getBody())
                 .createdAt(createdAtStr)

@@ -16,6 +16,7 @@ public class CommentResponse {
     private String id;
     private String authorName;
     private String authorId;
+    private String authorAvatarUrl;
     private String body;
     private String content;
     private String createdAt;

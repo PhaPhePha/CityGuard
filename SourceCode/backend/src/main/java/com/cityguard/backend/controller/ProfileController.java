@@ -3,6 +3,7 @@ package com.cityguard.backend.controller;
 import com.cityguard.backend.dto.common.ApiResponse;
 import com.cityguard.backend.dto.common.PageResponse;
 import com.cityguard.backend.dto.report.ReportResponse;
+import com.cityguard.backend.dto.user.UpdateProfileRequest;
 import com.cityguard.backend.dto.user.UserProfileSummaryResponse;
 import com.cityguard.backend.enums.ReportStatus;
 import com.cityguard.backend.service.ProfileService;
@@ -12,9 +13,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * Controller quản lý hồ sơ cá nhân và báo cáo của tôi (theo DacTaKyThuat Trang 8 Mục 6.0 & SRS Trang 9 FR-PROF-01).
@@ -50,5 +55,27 @@ public class ProfileController {
     public ResponseEntity<ApiResponse<UserProfileSummaryResponse>> getProfileSummary() {
         UserProfileSummaryResponse response = profileService.getProfileSummary();
         return ResponseEntity.ok(ApiResponse.success("Lấy thông tin hồ sơ thành công", response));
+    }
+
+    @GetMapping("/confirmed-reports")
+    @Operation(
+            summary = "Danh sách báo cáo đã xác nhận",
+            description = "Lấy danh sách các báo cáo mà người dùng hiện tại đã vote CONFIRMED, sắp xếp theo thời gian mới nhất (FR-PROF-03)"
+    )
+    public ResponseEntity<ApiResponse<List<ReportResponse>>> getConfirmedReports() {
+        List<ReportResponse> response = profileService.getConfirmedReports();
+        return ResponseEntity.ok(ApiResponse.success("Lấy danh sách báo cáo đã xác nhận thành công", response));
+    }
+
+    @PatchMapping("/profile")
+    @Operation(
+            summary = "Cập nhật thông tin cá nhân",
+            description = "Cập nhật displayName và/hoặc avatarUrl của tài khoản hiện tại (FR-PROF-03)"
+    )
+    public ResponseEntity<ApiResponse<UserProfileSummaryResponse>> updateProfile(
+            @RequestBody UpdateProfileRequest request
+    ) {
+        UserProfileSummaryResponse response = profileService.updateProfile(request);
+        return ResponseEntity.ok(ApiResponse.success("Cập nhật thông tin cá nhân thành công", response));
     }
 }

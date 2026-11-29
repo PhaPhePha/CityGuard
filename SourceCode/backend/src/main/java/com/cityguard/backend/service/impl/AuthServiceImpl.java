@@ -1,6 +1,7 @@
 package com.cityguard.backend.service.impl;
 
 import com.cityguard.backend.dto.auth.AuthResponse;
+import com.cityguard.backend.dto.auth.ChangePasswordRequest;
 import com.cityguard.backend.dto.auth.FirebaseLoginRequest;
 import com.cityguard.backend.dto.auth.LoginRequest;
 import com.cityguard.backend.dto.auth.RefreshTokenRequest;
@@ -17,6 +18,7 @@ import com.cityguard.backend.repository.UserFirebaseAccountRepository;
 import com.cityguard.backend.repository.UserRepository;
 import com.cityguard.backend.security.AuthTokenIssuer;
 import com.cityguard.backend.security.JwtService;
+import com.cityguard.backend.security.SecurityUtils;
 import com.cityguard.backend.service.AuthService;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthException;
@@ -84,9 +86,10 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public AuthResponse login(LoginRequest request) {
-        String email = request.getAccount().trim().toLowerCase(Locale.ROOT);
-        User user = userRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "Email hoặc mật khẩu không chính xác"));
+        String identifier = request.getAccount().trim();
+        User user = userRepository.findByUsernameIgnoreCase(identifier)
+                .or(() -> userRepository.findByEmailIgnoreCase(identifier))
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "Tài khoản hoặc mật khẩu không chính xác"));
 
         if (!"ACTIVE".equalsIgnoreCase(user.getStatus())) {
             throw new AppException(ErrorCode.FORBIDDEN, "Tài khoản của bạn đã bị khóa hoặc ngừng hoạt động");
@@ -296,6 +299,32 @@ public class AuthServiceImpl implements AuthService {
 
     private AuthResponse buildAuthResponse(User user) {
         return authTokenIssuer.issueAuthResponse(user);
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(ChangePasswordRequest request) {
+        User currentUser = SecurityUtils.getCurrentUser()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "Vui lòng đăng nhập để thực hiện thao tác này"));
+
+        // Reload fresh entity to avoid stale data
+        User user = userRepository.findById(currentUser.getId())
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "Không tìm thấy người dùng"));
+
+        if (user.getPasswordHash() != null) {
+            // Tài khoản đã có mật khẩu: bắt buộc khớp oldPassword
+            if (request.getOldPassword() == null || request.getOldPassword().isBlank()) {
+                throw new AppException(ErrorCode.INVALID_INPUT, "Vui lòng nhập mật khẩu hiện tại");
+            }
+            if (!passwordEncoder.matches(request.getOldPassword(), user.getPasswordHash())) {
+                throw new AppException(ErrorCode.UNAUTHORIZED, "Mật khẩu hiện tại không chính xác");
+            }
+        }
+        // Nếu passwordHash == null (tài khoản social): cho phép đặt mật khẩu mới ngay
+
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        user.setUpdatedAt(OffsetDateTime.now());
+        userRepository.save(user);
     }
 
     private String extractProviderUid(Map<?, ?> firebaseClaim, String providerId, String fallbackUid) {

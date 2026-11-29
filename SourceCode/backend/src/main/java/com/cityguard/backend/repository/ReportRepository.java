@@ -7,6 +7,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -106,6 +107,13 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
             @Param("categoryId") Long categoryId,
             @Param("status") ReportStatus status,
             Pageable pageable
+    );
+    @Modifying
+    @Query("UPDATE Report r SET r.status = :newStatus, r.updatedAt = CURRENT_TIMESTAMP WHERE r.status IN :oldStatuses AND r.expiresAt <= :now")
+    int bulkExpireReports(
+            @Param("oldStatuses") List<ReportStatus> oldStatuses,
+            @Param("newStatus") ReportStatus newStatus,
+            @Param("now") OffsetDateTime now
     );
 
 }
