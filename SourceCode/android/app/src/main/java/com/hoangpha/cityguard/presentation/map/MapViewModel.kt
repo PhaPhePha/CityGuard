@@ -188,6 +188,9 @@ class MapViewModel(
         }
     }
 
+    fun refreshVisibleReports() {
+        loadReports()
+    }
     fun selectReport(reportId: String) {
         val current = uiState as? MapUiState.Success
             ?: return

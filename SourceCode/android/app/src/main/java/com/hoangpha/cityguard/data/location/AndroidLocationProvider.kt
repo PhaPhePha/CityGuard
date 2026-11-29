@@ -24,7 +24,7 @@ import android.os.Looper
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationResult as FusedLocationResult
 import kotlin.coroutines.resume
-
+import kotlin.coroutines.resumeWithException
 class AndroidLocationProvider(
     private val context: Context
 ) : LocationProvider {
@@ -109,32 +109,76 @@ class AndroidLocationProvider(
         }
     }
 
-    private suspend fun requestFreshLocation(request: CurrentLocationRequest): Location? =
+    private suspend fun requestFreshLocation(
+        request: CurrentLocationRequest
+    ): Location? =
         suspendCancellableCoroutine { continuation ->
+
+            // Kiểm tra lại quyền trước khi yêu cầu vị trí mới.
+            if (
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.ACCESS_FINE_LOCATION
+                ) != PackageManager.PERMISSION_GRANTED &&
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                continuation.resumeWithException(
+                    SecurityException("Location permission not granted")
+                )
+                return@suspendCancellableCoroutine
+            }
+
             val callback = object : LocationCallback() {
-                override fun onLocationResult(result: FusedLocationResult) {
+                override fun onLocationResult(
+                    result: FusedLocationResult
+                ) {
                     locationClient.removeLocationUpdates(this)
-                    if (continuation.isActive) continuation.resume(result.lastLocation)
+
+                    if (continuation.isActive) {
+                        continuation.resume(result.lastLocation)
+                    }
                 }
             }
+
             val locationRequest = LocationRequest.Builder(
                 request.priority,
                 1_000L
-            ).setGranularity(request.granularity)
-                .setWaitForAccurateLocation(request.priority == Priority.PRIORITY_HIGH_ACCURACY)
+            )
+                .setGranularity(request.granularity)
+                .setWaitForAccurateLocation(
+                    request.priority == Priority.PRIORITY_HIGH_ACCURACY
+                )
                 .setMaxUpdates(1)
                 .build()
 
-            locationClient.requestLocationUpdates(
-                locationRequest,
-                callback,
-                Looper.getMainLooper()
-            ).addOnFailureListener { error ->
-                locationClient.removeLocationUpdates(callback)
-                if (continuation.isActive) continuation.resume(null)
-            }
-            continuation.invokeOnCancellation {
-                locationClient.removeLocationUpdates(callback)
+            try {
+                locationClient.requestLocationUpdates(
+                    locationRequest,
+                    callback,
+                    Looper.getMainLooper()
+                ).addOnFailureListener { error ->
+                    locationClient.removeLocationUpdates(callback)
+
+                    if (continuation.isActive) {
+                        if (error is SecurityException) {
+                            continuation.resumeWithException(error)
+                        } else {
+                            continuation.resume(null)
+                        }
+                    }
+                }
+
+                continuation.invokeOnCancellation {
+                    locationClient.removeLocationUpdates(callback)
+                }
+
+            } catch (exception: SecurityException) {
+                if (continuation.isActive) {
+                    continuation.resumeWithException(exception)
+                }
             }
         }
 

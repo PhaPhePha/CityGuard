@@ -41,6 +41,8 @@ fun MapRoute(
         if (!profileViewModel.state.value.loading) {
             profileViewModel.load()
         }
+        mapViewModel.refreshVisibleReports()
+
     }
 
     val locationProvider = remember(context.applicationContext) {

@@ -150,6 +150,7 @@ public class CommentServiceImpl implements CommentService {
                 .id(String.valueOf(comment.getId()))
                 .authorId(String.valueOf(comment.getUser().getId()))
                 .authorName(comment.getUser().getDisplayName())
+                .authorAvatarUrl(comment.getUser().getAvatarUrl())
                 .body(comment.getBody())
                 .content(comment.getBody())
                 .createdAt(createdAtStr)
