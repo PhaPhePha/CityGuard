@@ -61,6 +61,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.hoangpha.cityguard.ui.theme.CityGuardYellow
+import com.hoangpha.cityguard.ui.theme.CityGuardBlack
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.Image
 // "Route": nối ViewModel với màn hình
@@ -103,9 +104,9 @@ fun CommunityScreen(
     Column(modifier = modifier.fillMaxSize().background(CityGuardYellow)) {
         // Phần đầu nền vàng
         Column(
-            modifier = Modifier.statusBarsPadding().padding(start = 20.dp, top = 16.dp, bottom = 16.dp)
+            modifier = Modifier.statusBarsPadding().padding(start = 24.dp, top = 20.dp, bottom = 16.dp)
         ) {
-            Text("Cộng đồng", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text("Cộng đồng", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
         }
 
         // Tờ nội dung kem, bo tròn hai góc trên
@@ -113,7 +114,7 @@ fun CommunityScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(SheetBackground, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                .padding(horizontal = 12.dp)
+                .padding(horizontal = 14.dp)
         ) {
             CommunityTabs(
                 selected = state.selectedTab.ordinal,
@@ -122,14 +123,14 @@ fun CommunityScreen(
 
             when {
                 state.isLoading -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = CityGuardBlack)
                     }
                 }
 
                 state.errorMessage != null -> {
                     Column(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxWidth().weight(1f),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -139,16 +140,16 @@ fun CommunityScreen(
                 }
 
                 state.reports.isEmpty() -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                         Text("Chưa có báo cáo nào")
                     }
                 }
 
                 else -> {
                     LazyColumn(
-                        modifier = Modifier.fillMaxSize().padding(top = 4.dp),
-                        contentPadding = PaddingValues(bottom = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp),
+                        contentPadding = PaddingValues(bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(state.visibleReports(), key = { it.id }) { report ->
                             ReportCard(report = report, onClick = { onReportClick(report.id) })
@@ -226,7 +227,7 @@ fun ReportCard(report: Report, onClick: () -> Unit, modifier: Modifier = Modifie
                 Spacer(Modifier.height(6.dp))
                 val (badgeBackground, badgeText) = trustColors(report.trustLabel)
                 Text(
-                    "Độ tin cậy: ${report.trustLabel}",
+                    "Độ tin cậy: ${report.trustLabel.toVietnameseTrustLabel()}",
                     modifier = Modifier
                         .background(badgeBackground, RoundedCornerShape(5.dp))
                         .padding(horizontal = 6.dp, vertical = 3.dp),
@@ -265,11 +266,20 @@ fun ReportCard(report: Report, onClick: () -> Unit, modifier: Modifier = Modifie
     }
 }
 
+// Chuyển đổi mã tiếng Anh sang tiếng Việt
+private fun String?.toVietnameseTrustLabel(): String = when (this) {
+    "HIGH", "Cao" -> "Cao"
+    "MEDIUM", "Trung bình" -> "Trung bình"
+    "LOW", "Thấp" -> "Thấp"
+    "PENDING_VERIFY", "Đang xác minh", null -> "Đang xác minh"
+    else -> this ?: ""
+}
+
 // Màu huy hiệu độ tin cậy. Khi API trả mã (HIGH, MEDIUM...) thì đổi phần so sánh chuỗi này.
 private fun trustColors(label: String): Pair<Color, Color> = when (label) {
-    "Cao" -> Pair(Color(0xFFD6F3D8), CityGuardGreen)
-    "Thấp" -> Pair(Color(0xFFFFD9D9), CityGuardRed)
-    else -> Pair(Color(0xFFFFF3C4), CityGuardDarkYellow)   // "Trung bình", "Đang xác minh"
+    "Cao", "HIGH" -> Pair(Color(0xFFE4F5DF), Color(0xFF388E3C))
+    "Thấp", "LOW" -> Pair(Color(0xFFFFEBEE), CityGuardRed)
+    else -> Pair(Color(0xFFFFF0BA), Color(0xFF8C6C00))   // "Trung bình", "Đang xác minh"
 }
 // ----- Xem thử trong Android Studio -----
 private val sampleReports = listOf(
