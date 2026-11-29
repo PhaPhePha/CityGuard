@@ -112,6 +112,7 @@ export const AuditLogPage: React.FC = () => {
             <option value="LOCK_USER">LOCK_USER (Khóa user)</option>
             <option value="UNLOCK_USER">UNLOCK_USER (Mở khóa user)</option>
             <option value="HIDE_REPORT">HIDE_REPORT (Ẩn sự cố)</option>
+            <option value="RESTORE_REPORT">RESTORE_REPORT (Khôi phục sự cố)</option>
             <option value="UPDATE_REPORT_STATUS">UPDATE_REPORT_STATUS (Đổi trạng thái sự cố)</option>
             <option value="HIDE_COMMENT">HIDE_COMMENT (Ẩn bình luận)</option>
             <option value="RESTORE_COMMENT">RESTORE_COMMENT (Khôi phục bình luận)</option>

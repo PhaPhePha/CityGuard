@@ -41,7 +41,6 @@ public class SecurityConfig {
             "/actuator/health",
             "/actuator/health/**",
             "/api/v1/auth/**",
-            "/api/v1/storage/upload",
             "/uploads/**",
             "/swagger-ui/**",
             "/swagger-ui.html",
@@ -58,6 +57,9 @@ public class SecurityConfig {
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth
+                        // 0. Đổi mật khẩu yêu cầu JWT hợp lệ (ưu tiên trước wildcard /api/v1/auth/**)
+                        .requestMatchers("/api/v1/auth/change-password").authenticated()
+
                         // 1. Giữ nguyên các API công khai của TV5
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
 

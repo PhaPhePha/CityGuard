@@ -1,6 +1,7 @@
 package com.cityguard.backend.service.impl;
 
 import com.cityguard.backend.dto.auth.AuthResponse;
+import com.cityguard.backend.dto.auth.ChangePasswordRequest;
 import com.cityguard.backend.dto.auth.FirebaseLoginRequest;
 import com.cityguard.backend.dto.auth.LoginRequest;
 import com.cityguard.backend.dto.auth.RefreshTokenRequest;
@@ -17,6 +18,7 @@ import com.cityguard.backend.repository.UserFirebaseAccountRepository;
 import com.cityguard.backend.repository.UserRepository;
 import com.cityguard.backend.security.AuthTokenIssuer;
 import com.cityguard.backend.security.JwtService;
+import com.cityguard.backend.security.SecurityUtils;
 import com.cityguard.backend.service.AuthService;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthException;
@@ -278,6 +280,29 @@ public class AuthServiceImpl implements AuthService {
 
         // Cấp cặp token mới
         return buildAuthResponse(user);
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(ChangePasswordRequest request) {
+        User currentUser = SecurityUtils.getCurrentUser()
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED, "Vui lòng đăng nhập để đổi mật khẩu"));
+
+        if (currentUser.getPasswordHash() == null) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Tài khoản đăng nhập mạng xã hội chưa có mật khẩu cục bộ");
+        }
+
+        if (!passwordEncoder.matches(request.getCurrentPassword(), currentUser.getPasswordHash())) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Mật khẩu hiện tại không chính xác");
+        }
+
+        if (request.getCurrentPassword().equals(request.getNewPassword())) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Mật khẩu mới cần khác mật khẩu hiện tại");
+        }
+
+        currentUser.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        currentUser.setUpdatedAt(OffsetDateTime.now());
+        userRepository.save(currentUser);
     }
 
     @Override

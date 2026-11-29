@@ -121,6 +121,7 @@ fun CommunityScreen(
                 onSelect = { onTabSelected(CommunityTab.entries[it]) }
             )
 
+            val visibleReports = state.visibleReports()
             when {
                 state.isLoading -> {
                     Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
@@ -139,7 +140,7 @@ fun CommunityScreen(
                     }
                 }
 
-                state.reports.isEmpty() -> {
+                visibleReports.isEmpty() -> {
                     Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                         Text("Chưa có báo cáo nào")
                     }
@@ -151,7 +152,7 @@ fun CommunityScreen(
                         contentPadding = PaddingValues(bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(state.visibleReports(), key = { it.id }) { report ->
+                        items(visibleReports, key = { it.id }) { report ->
                             ReportCard(report = report, onClick = { onReportClick(report.id) })
                         }
                     }
@@ -161,11 +162,9 @@ fun CommunityScreen(
     }
 }
 
-// Hai tab của prototype. HIỆN CHƯA PHÂN BIỆT: cả hai tab đều hiện cùng một danh sách
-// (mới tạo nằm trên cùng). "Gần đây" cần vị trí người dùng và API từ backend.
 @Composable
 private fun CommunityTabs(selected: Int, onSelect: (Int) -> Unit) {
-    val titles = listOf("Gần đây", "Mới nhất")
+    val titles = listOf("Gần đây", "Tất cả")
     Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         titles.forEachIndexed { index, title ->
             Column(

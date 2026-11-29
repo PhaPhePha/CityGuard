@@ -60,10 +60,8 @@ fun ChangePasswordScreen(navController: NavController) {
         loading = true
         scope.launch {
             try {
-                //val api = ApiClient.auth(SessionManager(context.applicationContext))
-                //requireApiSuccess(api.changePassword(ChangePasswordRequest(current, newPassword))) // lúc test local gỡ ra nha
-                // Giả lập gọi API đổi mật khẩu thành công để test UI
-                kotlinx.coroutines.delay(1000)
+                val api = ApiClient.auth(SessionManager(context.applicationContext))
+                requireApiSuccess(api.changePassword(ChangePasswordRequest(current, newPassword)))
                 current = ""; newPassword = ""; confirm = ""
                 snackbar.showSnackbar("Đã đổi mật khẩu thành công.")
             } catch (e: Exception) {

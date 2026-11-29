@@ -22,6 +22,6 @@ data class CommunityUiState(
     }
 
     companion object {
-        const val RECENT_WINDOW_MILLIS = 24L * 60 * 60 * 1000   // 24 giờ
+        const val RECENT_WINDOW_MILLIS = 3L * 60 * 60 * 1000    // 3 giờ gần đây
     }
 }
