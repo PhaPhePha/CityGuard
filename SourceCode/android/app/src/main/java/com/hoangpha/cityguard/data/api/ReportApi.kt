@@ -24,20 +24,9 @@ data class CommentDto(
     val createdAt: String,
     @SerializedName(value = "isOwner", alternate = ["owner"]) val isOwner: Boolean = false
 )
-data class CreateReportDto(
-    @SerializedName("clientRequestId") val clientRequestId: String,
-    val type: String,
-    val description: String,
-    val addressSnapshot: String,
-    val latitude: Double,
-    val longitude: Double,
-    val imageUrl: String?
-)
+data class CreateReportDto(val requestId: String, val type: String, val description: String, val addressSnapshot: String, val latitude: Double, val longitude: Double, val imageUrl: String?)
 data class VoteDto(val type: String)
-data class CommentRequestDto(
-    val content: String,
-    @SerializedName("clientRequestId") val clientRequestId: String? = null
-)
+data class CommentRequestDto(val content: String)
 data class UploadImageDto(val url: String?, val imageUrl: String?)
 
 interface ReportApi {
@@ -50,6 +39,6 @@ interface ReportApi {
     @POST("api/v1/reports") suspend fun create(@Body request: CreateReportDto): Response<ApiResponse<ReportDto>>
     @DELETE("api/v1/reports/{id}") suspend fun delete(@Path("id") id: String): Response<ApiResponse<Unit>>
     @POST("api/v1/reports/{id}/vote") suspend fun vote(@Path("id") id: String, @Body request: VoteDto): Response<ApiResponse<ReportDto>>
-    @POST("api/v1/reports/{id}/comments") suspend fun comment(@Path("id") id: String, @Body request: CommentRequestDto): Response<ApiResponse<CommentDto>>
+    @POST("api/v1/reports/{id}/comments") suspend fun comment(@Path("id") id: String, @Body request: CommentRequestDto): Response<ApiResponse<ReportDto>>
     @DELETE("api/v1/comments/{commentId}") suspend fun deleteComment(@Path("commentId") commentId: String): Response<ApiResponse<Unit>>
 }

@@ -28,7 +28,7 @@ interface ReportRepository {
     suspend fun createReport(newReport: NewReport): Report
     suspend fun deleteReport(reportId: String)
     suspend fun vote(reportId: String, type: VoteType)
-    suspend fun addComment(reportId: String, content: String, clientRequestId: String = "")
+    suspend fun addComment(reportId: String, content: String)
     suspend fun deleteComment(commentId: String)
     suspend fun myReports(): List<Report> = reports.first()
 }

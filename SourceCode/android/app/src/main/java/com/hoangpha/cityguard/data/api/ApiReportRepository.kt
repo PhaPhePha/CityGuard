@@ -77,13 +77,8 @@ class ApiReportRepository(
     override suspend fun createReport(newReport: NewReport): Report {
         val imageUrl = newReport.imageUri?.takeIf { it.isNotBlank() }?.let { uploadImage(it) }
         return toDomain(requireReport(api.create(CreateReportDto(
-            clientRequestId = newReport.requestId,
-            type = newReport.category.toApiType(),
-            description = newReport.description,
-            addressSnapshot = newReport.address,
-            latitude = newReport.latitude,
-            longitude = newReport.longitude,
-            imageUrl = imageUrl
+            newReport.requestId, newReport.category.toApiType(), newReport.description, newReport.address,
+            newReport.latitude, newReport.longitude, imageUrl
         ))))
     }
 
@@ -155,9 +150,7 @@ class ApiReportRepository(
     }
 
     override suspend fun vote(reportId: String, type: VoteType) { requireReport(api.vote(reportId, VoteDto(type.name))) }
-    override suspend fun addComment(reportId: String, content: String, clientRequestId: String) {
-        requireApiData(api.comment(reportId, CommentRequestDto(content = content, clientRequestId = clientRequestId.ifBlank { null })))
-    }
+    override suspend fun addComment(reportId: String, content: String) { requireReport(api.comment(reportId, CommentRequestDto(content))) }
     override suspend fun deleteComment(commentId: String) {
         val response = api.deleteComment(commentId)
         if (!response.isSuccessful) error("Không thể xóa bình luận: HTTP ${response.code()}")
@@ -188,7 +181,7 @@ class ApiReportRepository(
         createdAtMillis = runCatching { Instant.parse(dto.createdAt).toEpochMilli() }.getOrDefault(0L), latitude = dto.latitude,
         longitude = dto.longitude, creatorId = dto.creatorId, status = dto.status
     )
-    private fun String?.toTrustLabel() = when (this) { "HIGH" -> "Cao"; "MEDIUM" -> "Trung bình"; "LOW" -> "Thấp"; "PENDING_VERIFY" -> "Đang xác minh"; else -> this ?: "Đang xác minh" }
+    private fun String?.toTrustLabel() = when (this) { "HIGH" -> "Cao"; "MEDIUM" -> "Trung bình"; "PENDING_VERIFY" -> "Đang xác minh"; else -> this ?: "Đang xác minh" }
     private fun String.toCategory() = when (this) { "FLOOD" -> IncidentCategory.FLOODING; "ROAD_DAMAGE", "BROKEN_TRAFFIC_LIGHT" -> IncidentCategory.ROAD_DAMAGE; "ROAD_BLOCK", "FALLEN_TREE" -> IncidentCategory.ROAD_OBSTRUCTION; else -> IncidentCategory.TRAFFIC_JAM }
     private fun IncidentCategory.toApiType() = when (this) { IncidentCategory.FLOODING -> "FLOOD"; IncidentCategory.ROAD_DAMAGE -> "ROAD_DAMAGE"; IncidentCategory.ROAD_OBSTRUCTION -> "ROAD_BLOCK"; IncidentCategory.TRAFFIC_JAM -> "TRAFFIC_JAM" }
     private fun String.toRelativeLabel(): String = runCatching {
