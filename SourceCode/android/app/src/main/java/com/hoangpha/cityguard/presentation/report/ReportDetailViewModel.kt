@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
+import java.util.UUID
 
 class ReportDetailViewModel @JvmOverloads constructor(
     savedStateHandle: SavedStateHandle,
@@ -86,8 +87,14 @@ class ReportDetailViewModel @JvmOverloads constructor(
         }
     }
 
+    private var commentRequestId: String = UUID.randomUUID().toString()
+
     fun onCommentChanged(text: String) {
         if (text.length <= ReportDetailUiState.MAX_COMMENT_LENGTH) {
+            if (text != _uiState.value.commentText) {
+                // Người dùng nhập/sửa chữ mới -> đổi requestId mới cho bình luận mới
+                commentRequestId = UUID.randomUUID().toString()
+            }
             _uiState.update { it.copy(commentText = text, commentError = null) }
         }
     }
@@ -103,15 +110,17 @@ class ReportDetailViewModel @JvmOverloads constructor(
         _uiState.update { it.copy(isSendingComment = true, commentError = null, errorMessage = null) }
         viewModelScope.launch {
             try {
-                repository.addComment(reportId, content)
+                repository.addComment(reportId, content, commentRequestId)
                 repository.observeReport(reportId).first()?.let { updated ->
                     _uiState.update { it.copy(report = updated) }
                 }
                 _uiState.update { it.copy(commentText = "") }    // gửi xong mới xóa ô nhập
+                commentRequestId = UUID.randomUUID().toString() // reset requestId cho bình luận tiếp theo
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _uiState.update { it.copy(errorMessage = "Gửi bình luận thất bại. Vui lòng thử lại.") }
+                // Giữ nguyên commentRequestId nếu lỗi mạng để retry gửi lại dùng đúng mã này
             } finally {
                 _uiState.update { it.copy(isSendingComment = false) }
             }
