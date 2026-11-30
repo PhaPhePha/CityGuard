@@ -59,7 +59,7 @@ internal fun MyConfirmationsContent(
     onTabSelected: (String?) -> Unit,
     onRetry: () -> Unit
 ) {
-    val tabs = listOf("Tất cả", "Đã Like", "Đã Dislike")
+    val tabs = listOf("Tất cả", "Xác nhận", "Phản đối")
     val voteTypes = listOf(null, "CONFIRMED", "NO_LONGER")
 
     Column(Modifier.fillMaxSize().background(CityGuardYellow)) {
@@ -141,8 +141,8 @@ internal fun MyConfirmationsContent(
                         Spacer(Modifier.height(20.dp))
                         Text(
                             when (state.voteType) {
-                                "CONFIRMED" -> "Chưa có báo cáo nào đã Like"
-                                "NO_LONGER" -> "Chưa có báo cáo nào đã Dislike"
+                                "CONFIRMED" -> "Chưa có báo cáo nào đã xác nhận"
+                                "NO_LONGER" -> "Chưa có báo cáo nào đã phản đối"
                                 else -> "Bạn chưa tương tác với báo cáo nào"
                             },
                             fontWeight = FontWeight.Bold,

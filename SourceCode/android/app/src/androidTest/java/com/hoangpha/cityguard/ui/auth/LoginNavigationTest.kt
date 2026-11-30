@@ -57,16 +57,9 @@ class LoginNavigationTest {
             assertEquals("login", navController.currentDestination?.route)
         }
     }
-    @Test fun facebookButtonStartsFacebookFlowWithoutEnteringMain() {
-        composeTestRule.onNodeWithContentDescription("Đăng nhập bằng Facebook").performScrollTo().performClick()
-        composeTestRule.runOnIdle {
-            assertEquals(FirebaseProvider.FACEBOOK, auth.launchedProvider)
-            assertEquals("login", navController.currentDestination?.route)
-        }
-    }
-    @Test fun loginOffersOnlyGoogleAndFacebookWithoutInstagram() {
+    @Test fun loginOffersOnlyGoogleWithoutFacebookOrInstagram() {
         composeTestRule.onNodeWithContentDescription("Đăng nhập bằng Google").assertExists()
-        composeTestRule.onNodeWithContentDescription("Đăng nhập bằng Facebook").assertExists()
+        composeTestRule.onNodeWithContentDescription("Đăng nhập bằng Facebook").assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("Đăng nhập bằng Instagram").assertDoesNotExist()
     }
 

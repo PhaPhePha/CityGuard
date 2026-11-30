@@ -293,18 +293,6 @@ fun LoginScreen(
                 ) {
                     Image(painterResource(R.drawable.ic_google_signin), contentDescription = null, modifier = Modifier.size(26.dp))
                 }
-                // nút Facebook
-                OutlinedButton(
-                    onClick = { startSocialLogin(FirebaseProvider.FACEBOOK) },
-                    enabled = !isLoading,
-                    modifier = Modifier.size(48.dp).semantics { contentDescription = "Đăng nhập bằng Facebook" },
-                    shape = RoundedCornerShape(18.dp),
-                    border = BorderStroke(1.dp, Color(0xFFDADCE0)),
-                    contentPadding = PaddingValues(0.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(containerColor = CityGuardWhite, disabledContainerColor = CityGuardWhite)
-                ) {
-                    Image(painterResource(R.drawable.ic_facebook_signin), contentDescription = null, modifier = Modifier.size(28.dp))
-                }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
