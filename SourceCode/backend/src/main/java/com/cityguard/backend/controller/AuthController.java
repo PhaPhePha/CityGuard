@@ -8,6 +8,7 @@ import com.cityguard.backend.dto.auth.LoginRequest;
 import com.cityguard.backend.dto.auth.RefreshTokenRequest;
 import com.cityguard.backend.dto.auth.RegisterRequest;
 import com.cityguard.backend.dto.auth.ResetPasswordRequest;
+import com.cityguard.backend.dto.auth.VerifyOtpRequest;
 import com.cityguard.backend.dto.common.ApiResponse;
 import com.cityguard.backend.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -73,6 +74,13 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Void>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         authService.sendPasswordResetOtp(request);
         return ResponseEntity.ok(ApiResponse.success("Mã OTP đã được gửi đến email của bạn", null));
+    }
+
+    @PostMapping("/verify-otp")
+    @Operation(summary = "Xác thực mã OTP quên mật khẩu", description = "Kiểm tra mã OTP 6 chữ số trước khi cho phép nhập mật khẩu mới")
+    public ResponseEntity<ApiResponse<Void>> verifyOtp(@Valid @RequestBody VerifyOtpRequest request) {
+        authService.verifyPasswordResetOtp(request);
+        return ResponseEntity.ok(ApiResponse.success("Xác thực mã OTP thành công", null));
     }
 
     @PostMapping("/reset-password")

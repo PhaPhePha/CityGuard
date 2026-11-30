@@ -52,7 +52,15 @@ public class PasswordResetOtpService {
         ));
     }
 
+    public void verifyOtpOnly(String rawEmail, String rawOtp) {
+        checkOtpInternal(rawEmail, rawOtp, false);
+    }
+
     public void verifyAndConsumeOtp(String rawEmail, String rawOtp) {
+        checkOtpInternal(rawEmail, rawOtp, true);
+    }
+
+    private void checkOtpInternal(String rawEmail, String rawOtp, boolean consume) {
         String email = normalizeEmail(rawEmail);
         String otp = rawOtp == null ? "" : rawOtp.trim();
         Instant now = Instant.now();
@@ -63,9 +71,9 @@ public class PasswordResetOtpService {
             throw new AppException(ErrorCode.INVALID_INPUT, "Mã OTP không hợp lệ hoặc đã hết hạn");
         }
 
-        int attempts = record.attempts + 1;
         byte[] candidateHash = sha256(otp);
         if (!MessageDigest.isEqual(record.otpHash, candidateHash)) {
+            int attempts = record.attempts + 1;
             if (attempts >= MAX_ATTEMPTS) {
                 store.remove(email);
                 throw new AppException(
@@ -77,7 +85,12 @@ public class PasswordResetOtpService {
             throw new AppException(ErrorCode.INVALID_INPUT, "Mã OTP không chính xác");
         }
 
-        store.remove(email);
+        if (consume) {
+            store.remove(email);
+        } else {
+            // Gia hạn thêm 5 phút để người dùng thoải mái nhập mật khẩu mới ở bước kế tiếp
+            store.put(email, new OtpRecord(record.otpHash, now.plus(OTP_TTL), record.resendAvailableAt, 0));
+        }
     }
 
     private void purgeExpired(Instant now) {

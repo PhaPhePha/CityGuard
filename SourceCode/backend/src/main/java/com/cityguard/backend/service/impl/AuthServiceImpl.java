@@ -8,6 +8,7 @@ import com.cityguard.backend.dto.auth.LoginRequest;
 import com.cityguard.backend.dto.auth.RefreshTokenRequest;
 import com.cityguard.backend.dto.auth.RegisterRequest;
 import com.cityguard.backend.dto.auth.ResetPasswordRequest;
+import com.cityguard.backend.dto.auth.VerifyOtpRequest;
 import com.cityguard.backend.entity.RefreshToken;
 import com.cityguard.backend.entity.User;
 import com.cityguard.backend.entity.UserAuthProvider;
@@ -312,25 +313,30 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(readOnly = true)
     public void sendPasswordResetOtp(ForgotPasswordRequest request) {
-        String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
-        User user = userRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new AppException(ErrorCode.INVALID_INPUT, "Không tìm thấy tài khoản với email này"));
+        User user = requireLocalActiveUserByEmail(request.getEmail());
+        passwordResetOtpService.generateAndSendOtp(user.getEmail(), user.getDisplayName());
+    }
 
-        if (!"ACTIVE".equalsIgnoreCase(user.getStatus())) {
-            throw new AppException(ErrorCode.FORBIDDEN, "Tài khoản của bạn đã bị khóa hoặc ngừng hoạt động");
-        }
-
-        if (user.getPasswordHash() == null) {
-            throw new AppException(ErrorCode.INVALID_INPUT, "Tài khoản này đăng nhập bằng mạng xã hội, không dùng mật khẩu riêng");
-        }
-
-        passwordResetOtpService.generateAndSendOtp(email, user.getDisplayName());
+    @Override
+    @Transactional(readOnly = true)
+    public void verifyPasswordResetOtp(VerifyOtpRequest request) {
+        User user = requireLocalActiveUserByEmail(request.getEmail());
+        passwordResetOtpService.verifyOtpOnly(user.getEmail(), request.getOtp());
     }
 
     @Override
     @Transactional
     public void resetPassword(ResetPasswordRequest request) {
-        String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        User user = requireLocalActiveUserByEmail(request.getEmail());
+        passwordResetOtpService.verifyAndConsumeOtp(user.getEmail(), request.getOtp());
+
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        user.setUpdatedAt(OffsetDateTime.now());
+        userRepository.save(user);
+    }
+
+    private User requireLocalActiveUserByEmail(String rawEmail) {
+        String email = rawEmail.trim().toLowerCase(Locale.ROOT);
         User user = userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new AppException(ErrorCode.INVALID_INPUT, "Không tìm thấy tài khoản với email này"));
 
@@ -341,12 +347,7 @@ public class AuthServiceImpl implements AuthService {
         if (user.getPasswordHash() == null) {
             throw new AppException(ErrorCode.INVALID_INPUT, "Tài khoản này đăng nhập bằng mạng xã hội, không dùng mật khẩu riêng");
         }
-
-        passwordResetOtpService.verifyAndConsumeOtp(email, request.getOtp());
-
-        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
-        user.setUpdatedAt(OffsetDateTime.now());
-        userRepository.save(user);
+        return user;
     }
 
     @Override

@@ -14,6 +14,9 @@ data class ChangePasswordRequest(val currentPassword: String, val newPassword: S
     override fun toString() = "ChangePasswordRequest(currentPassword=[REDACTED], newPassword=[REDACTED])"
 }
 data class ForgotPasswordRequest(val email: String)
+data class VerifyOtpRequest(val email: String, val otp: String) {
+    override fun toString() = "VerifyOtpRequest(email=$email, otp=[REDACTED])"
+}
 data class ResetPasswordRequest(val email: String, val otp: String, val newPassword: String) {
     override fun toString() = "ResetPasswordRequest(email=$email, otp=[REDACTED], newPassword=[REDACTED])"
 }
@@ -39,6 +42,8 @@ interface AuthApi {
     suspend fun changePassword(@Body request: ChangePasswordRequest): Response<ApiResponse<Unit>>
     @POST("api/v1/auth/forgot-password")
     suspend fun sendResetOtp(@Body request: ForgotPasswordRequest): Response<ApiResponse<Unit>>
+    @POST("api/v1/auth/verify-otp")
+    suspend fun verifyResetOtp(@Body request: VerifyOtpRequest): Response<ApiResponse<Unit>>
     @POST("api/v1/auth/reset-password")
     suspend fun resetPassword(@Body request: ResetPasswordRequest): Response<ApiResponse<Unit>>
 }

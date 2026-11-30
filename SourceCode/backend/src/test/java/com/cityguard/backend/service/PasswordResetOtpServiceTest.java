@@ -28,9 +28,12 @@ class PasswordResetOtpServiceTest {
         assertThrows(AppException.class, () -> service.generateAndSendOtp("user@example.com", "User"));
 
         // Wrong OTP rejected
-        assertThrows(AppException.class, () -> service.verifyAndConsumeOtp("user@example.com", "000000".equals(otp) ? "999999" : "000000"));
+        assertThrows(AppException.class, () -> service.verifyOtpOnly("user@example.com", "000000".equals(otp) ? "999999" : "000000"));
 
-        // Correct OTP succeeds
+        // Step 2: verifyOtpOnly succeeds without consuming the OTP
+        assertDoesNotThrow(() -> service.verifyOtpOnly("user@example.com", otp));
+
+        // Step 3: verifyAndConsumeOtp still succeeds after verifyOtpOnly
         assertDoesNotThrow(() -> service.verifyAndConsumeOtp("user@example.com", otp));
 
         // Reusing consumed OTP fails
