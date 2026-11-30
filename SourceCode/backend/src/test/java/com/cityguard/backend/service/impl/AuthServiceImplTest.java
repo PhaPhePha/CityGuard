@@ -14,6 +14,7 @@ import com.cityguard.backend.repository.UserFirebaseAccountRepository;
 import com.cityguard.backend.repository.UserRepository;
 import com.cityguard.backend.security.AuthTokenIssuer;
 import com.cityguard.backend.security.JwtService;
+import com.cityguard.backend.service.PasswordResetOtpService;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseToken;
 import org.junit.jupiter.api.Test;
@@ -59,6 +60,8 @@ class AuthServiceImplTest {
     private JwtService jwtService;
     @Mock
     private AuthTokenIssuer authTokenIssuer;
+    @Mock
+    private PasswordResetOtpService passwordResetOtpService;
 
     @InjectMocks
     private AuthServiceImpl authService;

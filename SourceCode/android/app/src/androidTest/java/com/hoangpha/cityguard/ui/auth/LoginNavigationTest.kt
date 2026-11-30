@@ -116,10 +116,11 @@ class LoginNavigationTest {
     @Test fun recoverySubmitWithValidFieldsNeverClaimsPasswordWasChanged() {
         composeTestRule.onNodeWithText("Quên mật khẩu?").performScrollTo().performClick()
         composeTestRule.onNodeWithTag("recovery_email").performTextInput("thinh@example.com")
+        composeTestRule.onNodeWithTag("recovery_otp").performTextInput("123456")
         composeTestRule.onNodeWithTag("recovery_password").performTextInput("secret123")
         composeTestRule.onNodeWithTag("recovery_confirm").performTextInput("secret123")
         composeTestRule.onNodeWithTag("recovery_submit").performScrollTo().performClick()
-        composeTestRule.onNodeWithText("Chưa thể khôi phục mật khẩu").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đổi mật khẩu thành công. Vui lòng đăng nhập lại.").assertDoesNotExist()
     }
     @Test fun authSuccessClearsAuthBackStack() {
         composeTestRule.runOnIdle { auth.setState(AuthState.Success) }

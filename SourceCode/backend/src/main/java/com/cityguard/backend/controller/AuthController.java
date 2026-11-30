@@ -3,9 +3,11 @@ package com.cityguard.backend.controller;
 import com.cityguard.backend.dto.auth.AuthResponse;
 import com.cityguard.backend.dto.auth.ChangePasswordRequest;
 import com.cityguard.backend.dto.auth.FirebaseLoginRequest;
+import com.cityguard.backend.dto.auth.ForgotPasswordRequest;
 import com.cityguard.backend.dto.auth.LoginRequest;
 import com.cityguard.backend.dto.auth.RefreshTokenRequest;
 import com.cityguard.backend.dto.auth.RegisterRequest;
+import com.cityguard.backend.dto.auth.ResetPasswordRequest;
 import com.cityguard.backend.dto.common.ApiResponse;
 import com.cityguard.backend.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -64,6 +66,20 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Void>> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
         authService.changePassword(request);
         return ResponseEntity.ok(ApiResponse.success("Đổi mật khẩu thành công", null));
+    }
+
+    @PostMapping({"/forgot-password", "/send-otp"})
+    @Operation(summary = "Gửi mã OTP quên mật khẩu", description = "Sinh mã OTP 6 chữ số và gửi qua email cho người dùng")
+    public ResponseEntity<ApiResponse<Void>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        authService.sendPasswordResetOtp(request);
+        return ResponseEntity.ok(ApiResponse.success("Mã OTP đã được gửi đến email của bạn", null));
+    }
+
+    @PostMapping("/reset-password")
+    @Operation(summary = "Đặt lại mật khẩu bằng OTP", description = "Xác thực mã OTP 6 chữ số và cập nhật mật khẩu mới")
+    public ResponseEntity<ApiResponse<Void>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request);
+        return ResponseEntity.ok(ApiResponse.success("Đặt lại mật khẩu thành công", null));
     }
 
     @PostMapping("/logout")

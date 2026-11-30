@@ -3,9 +3,11 @@ package com.cityguard.backend.service.impl;
 import com.cityguard.backend.dto.auth.AuthResponse;
 import com.cityguard.backend.dto.auth.ChangePasswordRequest;
 import com.cityguard.backend.dto.auth.FirebaseLoginRequest;
+import com.cityguard.backend.dto.auth.ForgotPasswordRequest;
 import com.cityguard.backend.dto.auth.LoginRequest;
 import com.cityguard.backend.dto.auth.RefreshTokenRequest;
 import com.cityguard.backend.dto.auth.RegisterRequest;
+import com.cityguard.backend.dto.auth.ResetPasswordRequest;
 import com.cityguard.backend.entity.RefreshToken;
 import com.cityguard.backend.entity.User;
 import com.cityguard.backend.entity.UserAuthProvider;
@@ -20,6 +22,7 @@ import com.cityguard.backend.security.AuthTokenIssuer;
 import com.cityguard.backend.security.JwtService;
 import com.cityguard.backend.security.SecurityUtils;
 import com.cityguard.backend.service.AuthService;
+import com.cityguard.backend.service.PasswordResetOtpService;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.FirebaseToken;
@@ -51,6 +54,7 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthTokenIssuer authTokenIssuer;
+    private final PasswordResetOtpService passwordResetOtpService;
 
     @Override
     @Transactional
@@ -303,6 +307,46 @@ public class AuthServiceImpl implements AuthService {
         currentUser.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         currentUser.setUpdatedAt(OffsetDateTime.now());
         userRepository.save(currentUser);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public void sendPasswordResetOtp(ForgotPasswordRequest request) {
+        String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new AppException(ErrorCode.INVALID_INPUT, "Không tìm thấy tài khoản với email này"));
+
+        if (!"ACTIVE".equalsIgnoreCase(user.getStatus())) {
+            throw new AppException(ErrorCode.FORBIDDEN, "Tài khoản của bạn đã bị khóa hoặc ngừng hoạt động");
+        }
+
+        if (user.getPasswordHash() == null) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Tài khoản này đăng nhập bằng mạng xã hội, không dùng mật khẩu riêng");
+        }
+
+        passwordResetOtpService.generateAndSendOtp(email, user.getDisplayName());
+    }
+
+    @Override
+    @Transactional
+    public void resetPassword(ResetPasswordRequest request) {
+        String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new AppException(ErrorCode.INVALID_INPUT, "Không tìm thấy tài khoản với email này"));
+
+        if (!"ACTIVE".equalsIgnoreCase(user.getStatus())) {
+            throw new AppException(ErrorCode.FORBIDDEN, "Tài khoản của bạn đã bị khóa hoặc ngừng hoạt động");
+        }
+
+        if (user.getPasswordHash() == null) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Tài khoản này đăng nhập bằng mạng xã hội, không dùng mật khẩu riêng");
+        }
+
+        passwordResetOtpService.verifyAndConsumeOtp(email, request.getOtp());
+
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        user.setUpdatedAt(OffsetDateTime.now());
+        userRepository.save(user);
     }
 
     @Override
