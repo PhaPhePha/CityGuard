@@ -63,13 +63,13 @@ class AuthViewModelTest {
     @Test fun registration201RequiresSeparateLoginWithoutSavingTokens() = runTest(dispatcher) {
         vm.register("thinh", "thinh@example.com", "secret123", "secret123")
         vm.authState.first { it is AuthState.Registered || it is AuthState.Error }
-        assertEquals(AuthState.Registered("thinh"), vm.authState.value)
+        assertEquals(AuthState.Registered("thinh@example.com"), vm.authState.value)
         assertNull(manager.getToken())
         assertNull(manager.getUserId())
         assertNull(manager.session.first())
     }
     @Test fun login200SavesTokensAndUserId() = runTest(dispatcher) {
-        vm.login("thinh", "secret123")
+        vm.login("thinh@example.com", "secret123")
         vm.authState.first { it is AuthState.Success || it is AuthState.Error }
         assertEquals(AuthState.Success, vm.authState.value)
         assertEquals("access", manager.getToken())
@@ -78,7 +78,7 @@ class AuthViewModelTest {
     }
     @Test fun login401ShowsServerMessageWithoutSavingSession() = runTest(dispatcher) {
         api.loginResponse = { failure(401, "Sai mật khẩu") }
-        vm.login("thinh", "wrong")
+        vm.login("thinh@example.com", "wrong")
         runCurrent()
         assertEquals("Sai mật khẩu", (vm.authState.value as AuthState.Error).message)
         assertNull(manager.session.first())
@@ -91,7 +91,7 @@ class AuthViewModelTest {
     }
     @Test fun networkFailureShowsRetryMessage() = runTest(dispatcher) {
         api.loginResponse = { throw java.io.IOException("offline") }
-        vm.login("thinh", "secret123")
+        vm.login("thinh@example.com", "secret123")
         runCurrent()
         assertTrue((vm.authState.value as AuthState.Error).message.contains("Kiểm tra mạng"))
     }
@@ -129,15 +129,15 @@ class AuthViewModelTest {
     // TV2: timeout là lỗi hết thời gian chờ, không được báo nhầm sai mật khẩu hay server chắc chắn xử lý chậm.
     @Test fun timeoutShowsAccurateConnectionMessage() = runTest(dispatcher) {
         api.loginResponse = { throw java.net.SocketTimeoutException("connect timed out") }
-        vm.login("thinh", "secret123")
+        vm.login("thinh@example.com", "secret123")
         runCurrent()
         assertTrue((vm.authState.value as AuthState.Error).message.contains("quá thời gian chờ"))
     }
     // TV2: bấm Back hủy request; kết quả trả về sau đó không được tự lưu phiên hoặc đổi màn.
     @Test fun pendingAuthCanBeCancelledWithoutSavingLateResponse() = runTest(dispatcher) {
         api.pendingLogin = CompletableDeferred()
-        vm.login("thinh", "secret123")
-        vm.login("thinh", "secret123")
+        vm.login("thinh@example.com", "secret123")
+        vm.login("thinh@example.com", "secret123")
         runCurrent()
         assertEquals(1, api.loginCalls)
         assertEquals(AuthState.Loading, vm.authState.value)
@@ -207,7 +207,7 @@ class AuthViewModelTest {
         runCurrent()
         assertNull(api.firebaseRequest)
         assertEquals(AuthState.Idle, vm.authState.value)
-        vm.login("thinh", "secret123")
+        vm.login("thinh@example.com", "secret123")
         runCurrent()
         assertEquals(AuthState.Success, vm.authState.value)
     }
@@ -250,7 +250,7 @@ class AuthViewModelTest {
     }
 
     @Test fun logoutThenSocialLoginUsesNewCityGuardUserId() = runTest(dispatcher) {
-        vm.login("thinh", "secret123")
+        vm.login("thinh@example.com", "secret123")
         runCurrent()
         assertEquals("7", manager.getUserId())
         vm.logout {}
@@ -300,6 +300,15 @@ class AuthViewModelTest {
         var firebaseResponse: () -> Response<ApiResponse<AuthResponse>> = {
             Response.success(ApiResponse(true, null, auth))
         }
+        override suspend fun sendResetOtp(
+            request: ForgotPasswordRequest
+        ): Response<ApiResponse<Unit>> =
+            error("Unexpected call to sendResetOtp")
+
+        override suspend fun verifyResetOtp(
+            request: VerifyOtpRequest
+        ): Response<ApiResponse<Unit>> =
+            error("Unexpected call to verifyResetOtp")
         override suspend fun loginFirebase(request: FirebaseLoginRequest): Response<ApiResponse<AuthResponse>> {
             firebaseCalls++
             firebaseRequest = request

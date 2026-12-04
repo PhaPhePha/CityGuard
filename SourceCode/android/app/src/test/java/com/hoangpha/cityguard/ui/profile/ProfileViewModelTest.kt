@@ -15,6 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import retrofit2.Response
+import okhttp3.MultipartBody
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], manifest = Config.NONE)
@@ -76,6 +77,15 @@ class ProfileViewModelTest {
         var profile = ProfileSummaryDto(7, "thinh", "thinh@example.com", "Thịnh", null, "USER", 2, 11)
         var offline = false
         var pending: CompletableDeferred<Response<ApiResponse<ProfileSummaryDto>>>? = null
+        override suspend fun updateAvatar(
+            file: MultipartBody.Part
+        ): Response<ApiResponse<ProfileSummaryDto>> =
+            error("Unexpected call to updateAvatar")
+
+        override suspend fun votes(
+            voteType: String?
+        ): Response<ApiResponse<List<ReportDto>>> =
+            error("Unexpected call to votes")
         override suspend fun summary(): Response<ApiResponse<ProfileSummaryDto>> {
             pending?.let { return it.await() }
             if (offline) throw java.io.IOException("offline")
